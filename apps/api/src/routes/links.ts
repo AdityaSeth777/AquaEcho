@@ -1,24 +1,21 @@
 import { AcceptLink, linkId, type CoachLink, type Invite, type Profile } from '@aquaecho/schema';
 import { Hono } from 'hono';
+import { audit } from '../account';
+import { newCode } from '../codes';
 import type { AppEnv } from '../env';
 import { ApiFailure } from '../errors';
 import { parse } from '../validate';
 
-/** No 0/O or 1/I: codes are read aloud and typed by hand. */
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const INVITE_HOURS = 24;
-const newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => ALPHABET[b % ALPHABET.length]).join('');
 
 export const links = new Hono<AppEnv>()
   .post('/invite', async (c) => {
-    const { uid } = c.var.user;
+    const uid = c.var.subject;
     const { store, now } = c.var.services;
     const code = newCode();
     const invite = await store.transaction(async (tx) => {
       const profile = (await tx.getAll([`users/${uid}`]))[0] as Profile | null;
       if (!profile) throw new ApiFailure('not_found', 'Finish setting up your profile.');
-      // Guardian approval arrives with minor accounts; until then minors cannot share.
-      if (profile.ageBand !== 'adult') throw new ApiFailure('forbidden', 'A guardian must approve coaches.');
       const next: Invite = {
         code, swimmerUid: uid, swimmerName: profile.displayName,
         expiresAt: new Date(now().getTime() + INVITE_HOURS * 3_600_000).toISOString(),
@@ -39,12 +36,15 @@ export const links = new Hono<AppEnv>()
         throw new ApiFailure('not_found', 'That code is wrong or has expired.');
       }
       if (coach.ageBand !== 'adult') throw new ApiFailure('forbidden', 'Coaches must be adults.');
-      if (invite.swimmerUid === uid) throw new ApiFailure('conflict', 'You cannot coach yourself.');
+      const swimmer = (await tx.getAll([`users/${invite.swimmerUid}`]))[0] as Profile | null;
+      if (!swimmer) throw new ApiFailure('not_found', 'That code is wrong or has expired.');
+      if (invite.swimmerUid === uid || swimmer.guardianUid === uid) throw new ApiFailure('conflict', 'You already have access to this swimmer.');
       const next: CoachLink = {
         id: linkId(invite.swimmerUid, uid), swimmerUid: invite.swimmerUid, swimmerName: invite.swimmerName,
         coachUid: uid, coachName: coach.displayName, status: 'active', createdAt: now().toISOString(),
       };
       tx.set(`links/${next.id}`, next);
+      audit(tx, 'coach-linked', uid, invite.swimmerUid, next.createdAt);
       tx.delete(`invites/${code}`);
       return next;
     });
@@ -55,8 +55,9 @@ export const links = new Hono<AppEnv>()
     const { uid } = c.var.user;
     await c.var.services.store.transaction(async (tx) => {
       const link = (await tx.getAll([path]))[0] as CoachLink | null;
-      if (!link || (link.swimmerUid !== uid && link.coachUid !== uid)) throw new ApiFailure('not_found', 'Link not found.');
+      if (!link || (link.swimmerUid !== c.var.subject && link.coachUid !== uid)) throw new ApiFailure('not_found', 'Link not found.');
       tx.set(path, { ...link, status: 'ended' });
+      audit(tx, 'coach-unlinked', uid, link.swimmerUid, c.var.services.now().toISOString());
     });
     return c.body(null, 204);
   });

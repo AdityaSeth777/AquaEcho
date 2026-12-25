@@ -3,6 +3,10 @@
   "name": "aquaecho-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "PAIRING_LIMITER", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+  ],
   "ai": { "binding": "AI" },
   "triggers": { "crons": ["17 * * * *"] },
   // Public settings only. Secrets are set with `wrangler secret put`:
@@ -16,10 +20,14 @@
   // `pnpm dev` uses this: emulators only, and no AI binding, which would need a Cloudflare login.
   "env": {
     "local": {
+      "ratelimits": [
+        { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+        { "name": "PAIRING_LIMITER", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+      ],
       "vars": {
         "FIREBASE_PROJECT_ID": "demo-aquaecho",
         "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:8081",
-        "MINORS_ENABLED": "false",
+        "MINORS_ENABLED": "true",
         "AI_MODEL": "",
         "FIRESTORE_EMULATOR_HOST": "127.0.0.1:8080",
         "FIREBASE_AUTH_EMULATOR_HOST": "127.0.0.1:9099"

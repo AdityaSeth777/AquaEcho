@@ -12,20 +12,35 @@ service cloud.firestore {
       return request.auth != null && exists(link) && get(link).data.status == 'active';
     }
 
-    match /users/{uid} {
-      allow read: if isUser(uid);
+    function guards(swimmer) {
+      return request.auth != null
+        && get(/databases/$(db)/documents/users/$(swimmer)).data.get('guardianUid', null) == request.auth.uid;
+    }
+    function owns(uid) {
+      return isUser(uid) || guards(uid);
+    }
 
-      match /sessions/{id} { allow read: if isUser(uid) || coaches(uid); }
-      match /stats/{id} { allow read: if isUser(uid) || coaches(uid); }
-      match /goals/{id} { allow read: if isUser(uid) || coaches(uid); }
-      match /meta/{id} { allow read: if isUser(uid); }
-      match /insights/{id} { allow read: if isUser(uid); }
+    match /users/{uid} {
+      // The second half lets a guardian list the children they added.
+      allow read: if isUser(uid)
+        || (request.auth != null && resource.data.get('guardianUid', null) == request.auth.uid);
+
+      match /sessions/{id} { allow read: if owns(uid) || coaches(uid); }
+      match /stats/{id} { allow read: if owns(uid) || coaches(uid); }
+      match /goals/{id} { allow read: if owns(uid) || coaches(uid); }
+      match /meta/{id} { allow read: if owns(uid); }
+      match /insights/{id} { allow read: if owns(uid); }
     }
 
     match /links/{id} {
       allow read: if request.auth != null
-        && (resource.data.swimmerUid == request.auth.uid || resource.data.coachUid == request.auth.uid);
+        && (resource.data.swimmerUid == request.auth.uid
+          || resource.data.coachUid == request.auth.uid
+          || guards(resource.data.swimmerUid));
     }
-    // invites, deletions and anything else: no client access.
+    match /devices/{id} {
+      allow read: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+    }
+    // invites, pairings, deletions, auditLog and anything else: no client access.
   }
 }

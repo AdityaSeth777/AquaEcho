@@ -3,10 +3,13 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import type { AppEnv, Env, Services } from './env';
+import { authenticate } from './auth';
 import { ApiFailure } from './errors';
+import { devices, pairing } from './routes/devices';
 import { goals } from './routes/goals';
 import { links } from './routes/links';
 import { me } from './routes/me';
+import { minors } from './routes/minors';
 import { sessions } from './routes/sessions';
 
 const failure = (code: ApiError['error']['code'], message: string): ApiError => ({ error: { code, message } });
@@ -16,7 +19,7 @@ export function createApp(services: (env: Env) => Services) {
 
   app.use(cors({
     origin: (origin, c) => ((c.env as Env).ALLOWED_ORIGINS.split(',').includes(origin) ? origin : null),
-    allowHeaders: ['authorization', 'content-type'],
+    allowHeaders: ['authorization', 'content-type', 'x-swimmer'],
     allowMethods: ['GET', 'PUT', 'POST', 'PATCH', 'DELETE'],
     maxAge: 86_400,
   }));
@@ -25,24 +28,17 @@ export function createApp(services: (env: Env) => Services) {
     maxSize: 900_000,
     onError: (c) => c.json(failure('invalid', 'That upload is too large.'), 413),
   }));
-  app.use('/v1/*', async (c, next) => {
-    const token = c.req.header('authorization')?.match(/^Bearer (.+)$/)?.[1];
-    if (!token) throw new ApiFailure('unauthenticated', 'Sign in to continue.');
-    const svc = services(c.env);
-    c.set('services', svc);
-    c.set('user', await svc.verifyToken(token).catch(() => {
-      throw new ApiFailure('unauthenticated', 'Sign in again.');
-    }));
-    if (c.env.RATE_LIMITER && !(await c.env.RATE_LIMITER.limit({ key: c.var.user.uid })).success) {
-      throw new ApiFailure('rate_limited', 'Too many requests. Try again in a minute.');
-    }
-    await next();
-  });
+  app.use('*', async (c, next) => { c.set('services', services(c.env)); await next(); });
+  // A watch has no account until it is paired, so this one route is open.
+  app.route('/pair', pairing);
+  app.use('/v1/*', authenticate);
 
   app.route('/v1/me', me);
   app.route('/v1/sessions', sessions);
   app.route('/v1/goals', goals);
   app.route('/v1/links', links);
+  app.route('/v1/minors', minors);
+  app.route('/v1/devices', devices);
 
   app.notFound((c) => c.json(failure('not_found', 'Not found.'), 404));
   app.onError((e, c) => {

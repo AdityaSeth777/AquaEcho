@@ -136,7 +136,29 @@ export type Profile = {
   consentVersion: string;
   consentAt: string;
   createdAt: string;
+  /** Set when a parent or guardian owns this profile. Such swimmers have no sign-in of their own. */
+  guardianUid?: string;
 };
+
+/** A guardian adds a child. There is no other way for an under 18 to have a profile. */
+export const CreateMinor = z.object({
+  displayName: z.string().trim().min(1).max(60),
+  ageBand: z.enum(['13-17', 'under-13']),
+  units: Units,
+  pool: Pool,
+  consentVersion: z.literal(CONSENT_VERSION),
+  isGuardian: z.literal(true),
+  acceptedSafetyNotice: z.literal(true),
+});
+export type CreateMinor = z.infer<typeof CreateMinor>;
+
+/** A paired watch. Its token can only read cue settings and upload swims. */
+export const DeviceKind = z.enum(['apple-watch', 'wear-os']);
+export type DeviceKind = z.infer<typeof DeviceKind>;
+export type Device = { id: string; uid: string; ownerUid: string; kind: DeviceKind; createdAt: string };
+export const DEVICE_TOKEN_PREFIX = 'aqd_';
+export const StartPairing = z.object({ kind: DeviceKind });
+export const ClaimPairing = z.object({ code: z.string().max(16), secret: z.string().min(32).max(128) });
 
 export const GoalInput = z.object({
   metric: z.enum(['distanceM', 'sessions', 'durationS']),
@@ -173,7 +195,9 @@ export type CoachLink = {
 };
 export const linkId = (swimmerUid: string, coachUid: string) => `${swimmerUid}_${coachUid}`;
 
-export const AcceptLink = z.object({ code: z.string().regex(/^[A-HJ-NP-Z2-9]{8}$/) });
+const Code = z.string().regex(/^[A-HJ-NP-Z2-9]{8}$/, 'Codes are 8 letters and numbers');
+export const AcceptLink = z.object({ code: Code });
+export const ApprovePairing = AcceptLink;
 
 export type ApiErrorCode =
   | 'unauthenticated'

@@ -33,10 +33,10 @@ export function harness(envPatch: Partial<Env> = {}, store: Store = new MemorySt
     FIREBASE_PROJECT_ID: 'demo-aquaecho', ALLOWED_ORIGINS: 'https://app.test', MINORS_ENABLED: 'false', AI_MODEL: '', ...envPatch,
   };
   const app = createApp(() => services);
-  const call = async (as: string | null, method: string, path: string, body?: unknown) => {
-    const res = await app.request(`/v1${path}`, {
+  const call = async (as: string | null, method: string, path: string, body?: unknown, swimmer?: string) => {
+    const res = await app.request(path.startsWith('/pair') ? path : `/v1${path}`, {
       method,
-      headers: { 'content-type': 'application/json', ...(as ? { authorization: `Bearer ${as}` } : {}) },
+      headers: { 'content-type': 'application/json', ...(as ? { authorization: `Bearer ${as}` } : {}), ...(swimmer ? { 'x-swimmer': swimmer } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     }, env);
     const text = await res.text();

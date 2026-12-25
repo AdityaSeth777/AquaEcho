@@ -12,7 +12,7 @@ export const goals = new Hono<AppEnv>()
     if (!id.success) throw new ApiFailure('invalid', 'Invalid goal id.');
     const input = await parse(c, GoalInput);
     const { store, now } = c.var.services;
-    const base = `users/${c.var.user.uid}`;
+    const base = `users/${c.var.subject}`;
     const path = `${base}/goals/${id.data}`;
     const current = await store.list(`${base}/goals`, MAX_GOALS + 1);
     if (current.length >= MAX_GOALS && !current.some((g) => g.id === id.data)) {
@@ -30,6 +30,6 @@ export const goals = new Hono<AppEnv>()
   .delete('/:id', async (c) => {
     const id = Id.safeParse(c.req.param('id'));
     if (!id.success) throw new ApiFailure('invalid', 'Invalid goal id.');
-    await c.var.services.store.deleteMany([`users/${c.var.user.uid}/goals/${id.data}`]);
+    await c.var.services.store.deleteMany([`users/${c.var.subject}/goals/${id.data}`]);
     return c.body(null, 204);
   });

@@ -30,7 +30,7 @@ export const sessions = new Hono<AppEnv>()
     const id = sessionId(c.req.param('id'));
     const input = await parse(c, SessionInput);
     const now = c.var.services.now().toISOString();
-    const p = paths(c.var.user.uid, id);
+    const p = paths(c.var.subject, id);
     const { week, month, all } = periodsFor(input.localDate);
     const periods = [week, month, all];
 
@@ -60,7 +60,7 @@ export const sessions = new Hono<AppEnv>()
   })
   .delete('/:id', async (c) => {
     const id = sessionId(c.req.param('id'));
-    const p = paths(c.var.user.uid, id);
+    const p = paths(c.var.subject, id);
     await c.var.services.store.transaction(async (tx) => {
       const session = (await tx.getAll([p.session]))[0] as Session | null;
       if (!session) return;
@@ -78,7 +78,7 @@ export const sessions = new Hono<AppEnv>()
   })
   .post('/:id/insight', async (c) => {
     const id = sessionId(c.req.param('id'));
-    const p = paths(c.var.user.uid, id);
+    const p = paths(c.var.subject, id);
     const { store } = c.var.services;
     const [profile, session, saved] = await Promise.all([store.get(p.profile), store.get(p.session), store.get(p.insight)]);
     if (!profile || !session) throw new ApiFailure('not_found', 'Swim not found.');

@@ -33,13 +33,11 @@ describe('profile', () => {
     const { call } = await withUser();
     expect((await call('asha', 'PUT', '/me', { ...profile, displayName: 'Other' })).body.displayName).toBe('Asha');
   });
-  it('keeps minors out until the feature is switched on', async () => {
+  it('never lets an under 18 create their own profile', async () => {
     const minor = { ...profile, ageBand: '13-17' };
-    expect((await harness().call('kid', 'PUT', '/me', minor)).body.error.code).toBe('minors_unavailable');
-    const { call } = harness({ MINORS_ENABLED: 'true' });
-    expect((await call('kid', 'PUT', '/me', minor)).status).toBe(200);
-    expect((await call('kid', 'PATCH', '/me', { aiInsights: true })).status).toBe(403);
-    expect((await call('kid', 'POST', '/links/invite')).status).toBe(403);
+    for (const MINORS_ENABLED of ['false', 'true']) {
+      expect((await harness({ MINORS_ENABLED }).call('kid', 'PUT', '/me', minor)).body.error.code).toBe('minors_unavailable');
+    }
   });
   it('requires the safety notice', async () =>
     expect((await harness().call('a', 'PUT', '/me', { ...profile, acceptedSafetyNotice: false })).status).toBe(422));
@@ -141,6 +139,97 @@ describe('coach links', () => {
   });
 });
 
+describe('children', () => {
+  const child = { displayName: 'Mina', ageBand: 'under-13', units: 'metres', pool: { length: 25, units: 'metres' }, consentVersion: profile.consentVersion, isGuardian: true, acceptedSafetyNotice: true };
+  const family = async () => {
+    const h = await withUser({ MINORS_ENABLED: 'true' });
+    const added = await h.call('asha', 'PUT', `/minors/${ID}`, child);
+    expect(added.status).toBe(201);
+    return { ...h, kid: added.body.uid as string };
+  };
+  it('stays off until enabled, and needs guardian consent', async () => {
+    expect((await (await withUser()).call('asha', 'PUT', `/minors/${ID}`, child)).body.error.code).toBe('minors_unavailable');
+    const { call } = await withUser({ MINORS_ENABLED: 'true' });
+    expect((await call('asha', 'PUT', `/minors/${ID}`, { ...child, isGuardian: false })).status).toBe(422);
+    expect((await call('nobody', 'PUT', `/minors/${ID}`, child)).status).toBe(404);
+  });
+  it('lets only the guardian act for the child', async () => {
+    const { call, store, kid } = await family();
+    await call('ben', 'PUT', '/me', profile);
+    expect((await call('ben', 'PUT', `/sessions/${ID}`, swim(), kid)).status).toBe(404);
+    expect((await call('ben', 'GET', '/me/export', undefined, 'asha')).status).toBe(404);
+    expect((await call('ben', 'DELETE', `/minors/${kid}`)).status).toBe(404);
+    expect((await call('asha', 'PUT', `/sessions/${ID}`, swim(), kid)).status).toBe(201);
+    expect(await store.get(`users/${kid}/stats/all`)).toMatchObject({ sessions: 1 });
+    expect(await store.get('users/asha/stats/all')).toBeNull();
+    expect((await call('asha', 'PATCH', '/me', { aiInsights: true }, kid)).status).toBe(403);
+  });
+  it('has the guardian approve and remove coaches', async () => {
+    const { call, store, kid } = await family();
+    await call('coach', 'PUT', '/me', { ...profile, displayName: 'Coach' });
+    const { body } = await call('asha', 'POST', '/links/invite', undefined, kid);
+    expect((await call('coach', 'POST', '/links/accept', { code: body.code })).body).toMatchObject({ swimmerUid: kid, swimmerName: 'Mina' });
+    expect((await call('asha', 'DELETE', `/links/${kid}_coach`, undefined, kid)).status).toBe(204);
+    expect(await store.get(`links/${kid}_coach`)).toMatchObject({ status: 'ended' });
+  });
+  it('deletes the child when consent is withdrawn or the guardian leaves', async () => {
+    const { purgeUser } = await import('../src/account');
+    for (const leave of ['consent', 'guardian']) {
+      const h = await family();
+      await h.call('asha', 'PUT', `/sessions/${ID}`, swim(), h.kid);
+      if (leave === 'consent') expect((await h.call('asha', 'DELETE', `/minors/${h.kid}`)).body).toEqual({ done: true });
+      else {
+        await h.call('asha', 'DELETE', '/me');
+        for (let i = 0; i < 5; i++) { const [d] = await h.store.list('deletions', 1); if (d) await purgeUser(h.services, d.id); }
+      }
+      const left = [...(h.store as unknown as { docs: Map<string, unknown> }).docs.keys()].filter((k) => !k.startsWith('auditLog/'));
+      expect(left).toEqual(leave === 'consent' ? ['users/asha'] : []);
+      expect(h.deletedAuth).toEqual(leave === 'consent' ? [] : ['asha']);
+    }
+  });
+});
+
+describe('watches', () => {
+  it('pairs by code, then may only read settings and upload', async () => {
+    const { call, store } = await withUser();
+    const { body: start } = await call(null, 'POST', '/pair/start', { kind: 'wear-os' });
+    expect((await call(null, 'POST', '/pair/claim', start)).status).toBe(202);
+    expect((await call('asha', 'POST', '/devices/approve', { code: start.code })).body).toEqual({ kind: 'wear-os' });
+    expect((await call('ben', 'POST', '/devices/approve', { code: start.code })).status).toBe(404);
+    expect((await call(null, 'POST', '/pair/claim', { ...start, secret: 'x'.repeat(64) })).status).toBe(404);
+    const { token } = (await call(null, 'POST', '/pair/claim', start)).body;
+    expect((await call(null, 'POST', '/pair/claim', start)).status).toBe(404);
+
+    expect((await call(token, 'GET', '/me')).body.displayName).toBe('Asha');
+    expect((await call(token, 'PUT', `/sessions/${ID}`, swim())).status).toBe(201);
+    for (const [m, p] of [['DELETE', '/me'], ['PATCH', '/me'], ['GET', '/me/export'], ['DELETE', `/sessions/${ID}`], ['POST', '/links/invite'], ['POST', '/devices']] as const) {
+      expect((await call(token, m, p, m === 'GET' ? undefined : {})).status).toBe(403);
+    }
+    const [device] = await store.where('devices', 'uid', 'asha', 1);
+    expect(JSON.stringify(device)).not.toContain(token);
+    expect((await call('ben', 'DELETE', `/devices/${device!.id}`)).status).toBe(404);
+    expect((await call('asha', 'DELETE', `/devices/${device!.id}`)).status).toBe(204);
+    expect((await call(token, 'GET', '/me')).status).toBe(401);
+  });
+  it('cannot be steered to another swimmer by header', async () => {
+    const { call } = await withUser();
+    await call('ben', 'PUT', '/me', { ...profile, displayName: 'Ben' });
+    const { token } = (await call('asha', 'POST', '/devices', { kind: 'apple-watch' })).body;
+    expect((await call(token, 'GET', '/me', undefined, 'ben')).body.displayName).toBe('Asha');
+  });
+  it('limits pairing attempts', async () => {
+    const { call } = harness({ PAIRING_LIMITER: { limit: async () => ({ success: false }) } });
+    expect((await call(null, 'POST', '/pair/start', { kind: 'wear-os' })).status).toBe(429);
+  });
+  it('clears expired codes and keeps live ones', async () => {
+    const h = await withUser();
+    const { body } = await h.call(null, 'POST', '/pair/start', { kind: 'wear-os' });
+    await h.store.transaction(async (tx) => tx.set('pairings/OLD', { expiresAt: '2026-12-25T09:00:00Z' }));
+    await (await import('../src/account')).sweepExpired(h.services);
+    expect((await h.store.list('pairings', 9)).map((r) => r.id)).toEqual([body.code]);
+  });
+});
+
 describe('account deletion', () => {
   it('needs a recent sign-in', async () => {
     const { call } = await withUser();
@@ -154,7 +243,7 @@ describe('account deletion', () => {
     await h.call('asha', 'POST', '/links/invite');
     await h.call('asha', 'PUT', `/sessions/${ID}`, swim());
     expect(await h.call('asha', 'DELETE', '/me')).toMatchObject({ status: 200, body: { done: true } });
-    const left = [...(h.store as unknown as { docs: Map<string, unknown> }).docs.keys()];
+    const left = [...(h.store as unknown as { docs: Map<string, unknown> }).docs.keys()].filter((k) => !k.startsWith('auditLog/'));
     expect(left).toEqual(['users/coach']);
     expect(h.deletedAuth).toEqual(['asha']);
   });
@@ -167,7 +256,7 @@ describe('account deletion', () => {
     const { purgeUser } = await import('../src/account');
     let runs = 1;
     while (!(await purgeUser(h.services, 'asha'))) expect(++runs).toBeLessThan(5);
-    expect(docs.size).toBe(0);
+    expect([...docs.keys()].filter((k) => !k.startsWith('auditLog/'))).toEqual([]);
     expect(h.deletedAuth).toEqual(['asha']);
   });
 });

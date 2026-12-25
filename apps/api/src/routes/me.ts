@@ -1,6 +1,6 @@
 import { CreateProfile, DEFAULT_CUES, UpdateProfile, type Profile } from '@aquaecho/schema';
 import { Hono } from 'hono';
-import { purgeUser } from '../account';
+import { audit, purgeUser } from '../account';
 import type { AppEnv } from '../env';
 import { ApiFailure } from '../errors';
 import { parse } from '../validate';
@@ -10,14 +10,16 @@ const EXPORT_PAGE = 25;
 
 export const me = new Hono<AppEnv>()
   .get('/', async (c) => {
-    const profile = await c.var.services.store.get(`users/${c.var.user.uid}`);
+    const profile = await c.var.services.store.get(`users/${c.var.subject}`);
     if (!profile) throw new ApiFailure('not_found', 'Finish setting up your profile.');
     return c.json(profile as Profile);
   })
   .put('/', async (c) => {
     const input = await parse(c, CreateProfile);
-    if (input.ageBand !== 'adult' && c.env.MINORS_ENABLED !== 'true') {
-      throw new ApiFailure('minors_unavailable', 'AquaEcho is not open to under 18s yet.');
+    if (input.ageBand !== 'adult') {
+      throw new ApiFailure('minors_unavailable', c.env.MINORS_ENABLED === 'true'
+        ? 'If you are under 18, ask a parent or guardian to create an account and add you.'
+        : 'AquaEcho is not open to under 18s yet.');
     }
     const { uid } = c.var.user;
     const now = c.var.services.now().toISOString();
@@ -30,13 +32,14 @@ export const me = new Hono<AppEnv>()
       if (deletion) throw new ApiFailure('gone', 'This account is being deleted.');
       if (existing) return existing as Profile;
       tx.set(`users/${uid}`, created);
+      audit(tx, 'consent-given', uid, uid, now);
       return created;
     });
     return c.json(profile);
   })
   .patch('/', async (c) => {
     const patch = await parse(c, UpdateProfile);
-    const path = `users/${c.var.user.uid}`;
+    const path = `users/${c.var.subject}`;
     const updated = await c.var.services.store.transaction(async (tx) => {
       const profile = (await tx.getAll([path]))[0] as Profile | null;
       if (!profile) throw new ApiFailure('not_found', 'Finish setting up your profile.');
@@ -51,7 +54,7 @@ export const me = new Hono<AppEnv>()
   })
   .get('/export', async (c) => {
     const { store } = c.var.services;
-    const base = `users/${c.var.user.uid}`;
+    const base = `users/${c.var.subject}`;
     const after = c.req.query('after');
     const sessions = await store.list(`${base}/sessions`, EXPORT_PAGE, after);
     const next = sessions.length === EXPORT_PAGE ? sessions.at(-1)!.id : null;
@@ -71,9 +74,12 @@ export const me = new Hono<AppEnv>()
     if (services.now().getTime() / 1000 - user.authTime > RECENT_SIGN_IN_S) {
       throw new ApiFailure('forbidden', 'For your safety, sign in again before deleting your account.');
     }
-    await services.store.transaction(async (tx) =>
-      tx.set(`deletions/${user.uid}`, { uid: user.uid, requestedAt: services.now().toISOString() }),
-    );
+    if (c.var.subject !== user.uid) throw new ApiFailure('invalid', 'Remove a child from their own page.');
+    const now = services.now().toISOString();
+    await services.store.transaction(async (tx) => {
+      tx.set(`deletions/${user.uid}`, { uid: user.uid, requestedAt: now });
+      audit(tx, 'account-deleted', user.uid, user.uid, now);
+    });
     // Whatever does not fit in this request is finished by the hourly job.
     const done = await purgeUser(services, user.uid);
     return c.json({ done }, done ? 200 : 202);
