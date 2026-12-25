@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
-export const metadata: Metadata = { title: 'Privacy' };
+export const metadata: Metadata = {
+  title: 'Privacy',
+  description: 'What AquaEcho stores about you and your swims, who can see it, and how to download or delete it.',
+  alternates: { canonical: '/privacy/' },
+};
 
 export default function Privacy() {
   return (

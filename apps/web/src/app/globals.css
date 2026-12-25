@@ -45,7 +45,8 @@ input:not([type=radio], [type=checkbox]) { width: 100%; min-height: 3.2rem; padd
 .site-head .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 2rem; padding-block: 1rem; }
 .site-head a { display: inline-flex; align-items: center; min-height: 48px; }
 .site-head nav { display: flex; gap: 1.5rem; }
-.brand { font-weight: 800; font-size: 1.35rem; letter-spacing: -.02em; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; min-height: 48px; font-weight: 800; font-size: 1.35rem; letter-spacing: -.02em; text-decoration: none; }
+.mark { flex: none; height: 1.6em; width: auto; }
 .site-head :focus-visible, .flood :focus-visible { outline-color: var(--onSignal); }
 .flood { background: var(--signal); color: var(--onSignal); }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) clamp(4.5rem, 20vw, 17rem); gap: 1.5rem; }

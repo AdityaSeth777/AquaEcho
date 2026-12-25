@@ -60,3 +60,13 @@ wrangler deploy --env=""
 Copy `.env.example` to `.env.local` in `apps/web` and `apps/mobile` and fill it in. These values are public by design.
 
 **Never commit the service account key or paste it into a chat.** It gives full access to every user's data. Enter it only through `wrangler secret put`.
+
+## Logo and icons
+
+The mark is defined once, as `logo` in `packages/tokens/src/index.ts`. After changing it, redraw every icon, favicon, share image and README logo with:
+
+```
+pnpm --filter @aquaecho/brand generate
+```
+
+Set `NEXT_PUBLIC_SITE_URL` (for example `https://your-domain`) when building the website for release. Link previews and the sitemap need the full address.

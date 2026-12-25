@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { AccountProvider, useAccount } from '@/lib/data';
 import { ErrorText } from '@/ui';
+import { Brand } from '@/ui/logo';
 import { Setup } from './setup';
 
 const NAV = [['/app/', 'This week'], ['/app/swims/', 'Swims'], ['/app/goals/', 'Goals'], ['/app/coach/', 'Coaching'], ['/app/settings/', 'Settings']] as const;
@@ -20,7 +21,7 @@ function Gate({ children }: { children: ReactNode }) {
   return (
     <div className="wrap app">
       <header className="app-head">
-        <Link href="/app/" className="brand">AquaEcho</Link>
+        <Brand href="/app/" />
         <nav aria-label="Main">
           {NAV.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</Link>)}
         </nav>

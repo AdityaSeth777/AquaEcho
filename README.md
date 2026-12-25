@@ -1,4 +1,9 @@
-# AquaEcho
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="packages/brand/out/logo-dark.svg">
+    <img src="packages/brand/out/logo-light.svg" alt="AquaEcho" width="320">
+  </picture>
+</h1>
 
 Vibration on your wrist that helps blind and low-vision swimmers hold a straight line, count lengths and review their swims.
 
@@ -20,7 +25,7 @@ Vibration on your wrist that helps blind and low-vision swimmers hold a straight
 apps/web        Next.js site and dashboard, exported as static files
 apps/mobile     Expo app for iOS and Android
 apps/api        TypeScript API on Cloudflare Workers
-packages/       Shared schema, logic, data hooks, API client and design tokens
+packages/       Shared schema, logic, data hooks, API client, design tokens and logo
 native/         Motion detection in Swift and Kotlin
 fixtures/       Recordings that both motion libraries are tested against
 firebase/       Security rules and emulators

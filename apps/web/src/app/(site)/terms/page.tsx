@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
-export const metadata: Metadata = { title: 'Terms' };
+export const metadata: Metadata = {
+  title: 'Terms',
+  description: 'The terms for using AquaEcho, and what it does and does not do to keep you safe.',
+  alternates: { canonical: '/terms/' },
+};
 
 export default function Terms() {
   return (

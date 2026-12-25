@@ -5,7 +5,7 @@ import { minTarget, palette, space } from '@aquaecho/tokens';
 import { Link, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import {
-  Alert, Platform, Pressable, ScrollView, Text as RNText, TextInput, View, useColorScheme, type TextInputProps, type TextProps,
+  Alert, Image, Platform, Pressable, ScrollView, Text as RNText, TextInput, View, useColorScheme, type TextInputProps, type TextProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,6 +22,17 @@ export function Text({ size = 'body', weight, color, style, ...rest }: TextProps
 }
 export const Title = ({ children }: { children: ReactNode }) => <Text size="h1" role="heading" aria-level={1}>{children}</Text>;
 export const Heading = ({ children }: { children: ReactNode }) => <Text size="h2" role="heading" aria-level={2}>{children}</Text>;
+
+/** The mark takes the text colour, so it works on both themes. */
+export function Brand() {
+  const { text } = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Image source={require('../../assets/mark.png')} style={{ width: 48, height: 49, tintColor: text }} accessible={false} alt="" />
+      <Text size="h2">AquaEcho</Text>
+    </View>
+  );
+}
 
 export function Screen({ children }: { children: ReactNode }) {
   const c = useColors();

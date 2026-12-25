@@ -3,7 +3,7 @@ import { CONSENT_VERSION, type AgeBand, type Pool, type Units } from '@aquaecho/
 import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
 import { useState } from 'react';
 import { services } from './data';
-import { Button, Check, Choice, ErrorText, Field, Notice, PoolPicker, Screen, Text, Title, useAction } from './ui';
+import { Brand, Button, Check, Choice, ErrorText, Field, Notice, PoolPicker, Screen, Text, Title, useAction } from './ui';
 
 export function SignIn() {
   const [creating, setCreating] = useState(false);
@@ -18,6 +18,7 @@ export function SignIn() {
   });
   return (
     <Screen>
+      <Brand />
       <Title>{creating ? 'Create an account' : 'Sign in'}</Title>
       <Field label="Email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} onChangeText={setEmail} />
       <Field label="Password" hint={creating ? 'At least 8 characters' : undefined} secureTextEntry autoCapitalize="none"

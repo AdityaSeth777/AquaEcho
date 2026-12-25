@@ -34,3 +34,25 @@ test('the home page leads straight to account creation', async ({ page }) => {
   await page.getByRole('link', { name: 'Create an account' }).click();
   await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
 });
+
+test('icons, share image and manifest are all served', async ({ page, request }) => {
+  await page.goto('/');
+  const head = (selector: string, attr: string) => page.locator(`head ${selector}`).first().getAttribute(attr);
+  const paths = [
+    await head('link[rel=icon][type="image/svg+xml"]', 'href'),
+    await head('link[rel=icon][href*=favicon]', 'href'),
+    await head('link[rel=apple-touch-icon]', 'href'),
+    await head('meta[property="og:image"]', 'content'),
+    await head('meta[name="twitter:image"]', 'content'),
+  ];
+  const manifest = await (await request.get((await head('link[rel=manifest]', 'href'))!)).json() as { icons: { src: string }[] };
+  for (const path of [...paths, ...manifest.icons.map((i) => i.src), '/robots.txt', '/sitemap.xml']) {
+    expect(path).toBeTruthy();
+    const res = await request.get(path!);
+    expect(res.status(), path!).toBe(200);
+    expect((await res.body()).length, path!).toBeGreaterThan(50);
+  }
+  expect(await head('meta[property="og:image:alt"]', 'content')).toContain('AquaEcho');
+  await page.goto('/privacy/');
+  expect(await head('link[rel=canonical]', 'href')).toMatch(/\/privacy\/$/);
+});

@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Brand } from '@/ui/logo';
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="site-head">
         <div className="wrap">
-          <Link href="/" className="brand">AquaEcho</Link>
+          <Brand href="/" />
           <nav aria-label="Main"><Link href="/#cues">Try the cues</Link><Link href="/sign-in/">Sign in</Link></nav>
         </div>
       </header>

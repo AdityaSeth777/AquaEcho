@@ -207,6 +207,21 @@ importers:
         specifier: workspace:*
         version: link:../schema
 
+  packages/brand:
+    devDependencies:
+      '@aquaecho/tokens':
+        specifier: workspace:*
+        version: link:../tokens
+      '@expo-google-fonts/atkinson-hyperlegible-next':
+        specifier: ^0.4.1
+        version: 0.4.1
+      opentype.js:
+        specifier: ^1.3.4
+        version: 1.3.5
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@24.19.5)
+
   packages/client:
     dependencies:
       '@aquaecho/api-client':
@@ -3718,6 +3733,11 @@ packages:
   open@8.4.2:
     resolution: {integrity: sha512-7x81NCL719oNbsq/3mh+hVrAWmFuEYUqrq/Iw3kUzH8ReypT9QQ0BLoJS7/G9k6N81XjW4qHWtjWwe/9eLy1EQ==}
     engines: {node: '>=12'}
+
+  opentype.js@1.3.5:
+    resolution: {integrity: sha512-thKDiELidAApOvXlncrpwDZKJCa9fXLEKM4+FoEWI+qTLDeNb+h7EkN+8a7KQODsB1GZ+Exz9KknkoPrEdXZDw==}
+    deprecated: This version should be ignored, it was meant to be published as 2.0.0 but got published as 1.3.5 by mistake. As of May 6th 2026 the latest v1 release is v1.3.4
+    hasBin: true
 
   ora@3.4.0:
     resolution: {integrity: sha512-eNwHudNbO1folBP3JsZ19v9azXWtQZjICdr3Q0TDPIaeBQ3mXLrh54wM+er0+hSp+dWKf+Z8KM58CYzEyIYxYg==}
@@ -8260,6 +8280,8 @@ snapshots:
       is-docker: 2.2.1
       is-wsl: 2.2.0
 
+  opentype.js@1.3.5: {}
+
   ora@3.4.0:
     dependencies:
       chalk: 2.4.2
@@ -8691,7 +8713,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 24.19.5
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:

@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { firebase, isConfigured } from '@/lib/firebase';
 import { Button, ErrorText, Field, Form, useAction } from '@/ui';
+import { Brand } from '@/ui/logo';
 
 export function SignIn() {
   const router = useRouter();
@@ -24,7 +25,7 @@ export function SignIn() {
   return (
     <main id="main" tabIndex={-1} className="wrap app sections">
       <div className="stack">
-        <p><Link href="/" className="brand">AquaEcho</Link></p>
+        <p><Brand href="/" /></p>
         <h1>{creating ? 'Create an account' : 'Sign in'}</h1>
       </div>
       {!isConfigured ? <p>Accounts are not open yet. <Link href="/">Go back to the home page</Link>.</p> : (

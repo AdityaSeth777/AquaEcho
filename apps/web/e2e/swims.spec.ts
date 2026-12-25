@@ -27,7 +27,7 @@ test('add a swim, see it counted, then delete it', async ({ page }) => {
   await expect(page.locator('.totals')).toContainText('0 m');
 });
 
-test('under 18s are told accounts are not open to them', async ({ page }) => {
+test('under 18s are asked to go through a guardian', async ({ page }) => {
   await page.goto('/sign-in/');
   await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByLabel('Email').fill(`kid-${crypto.randomUUID()}@example.com`);
@@ -39,7 +39,7 @@ test('under 18s are told accounts are not open to them', async ({ page }) => {
   await page.getByLabel(/I agree/).check();
   await checkAccessible(page);
   await page.getByRole('button', { name: 'Save profile' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'not open to under 18s' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'ask a parent or guardian' })).toBeVisible();
 });
 
 test('a recorded swim appears live, with its line and each length', async ({ page }) => {
