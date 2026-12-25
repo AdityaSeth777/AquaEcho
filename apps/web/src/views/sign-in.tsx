@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { firebase, isConfigured } from '@/lib/firebase';
 import { Button, ErrorText, Field, Form, useAction } from '@/ui';
+import { SeaHead } from '@/deep/sea-head';
 import { Brand } from '@/ui/logo';
 
 export function SignIn() {
@@ -23,11 +24,9 @@ export function SignIn() {
   const provider = (p: AuthProvider) => enter(() => signInWithPopup(firebase().auth, p));
 
   return (
-    <main id="main" tabIndex={-1} className="wrap app sections">
-      <div className="stack">
-        <p><Brand href="/" /></p>
-        <h1>{creating ? 'Create an account' : 'Sign in'}</h1>
-      </div>
+    <main id="main" tabIndex={-1}>
+      <SeaHead title={creating ? 'Create an account' : 'Sign in'}><p><Brand href="/" /></p></SeaHead>
+      <div className="wrap app sections">
       {!isConfigured ? <p>Accounts are not open yet. <Link href="/">Go back to the home page</Link>.</p> : (
         <>
           <Form onSubmit={() => enter(() => (creating ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(firebase().auth, email, password))}>
@@ -52,6 +51,7 @@ export function SignIn() {
           <p role="status">{notice}</p>
         </>
       )}
+      </div>
     </main>
   );
 }

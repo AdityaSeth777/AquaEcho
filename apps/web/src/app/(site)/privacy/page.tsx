@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SeaHead } from '@/deep/sea-head';
 export const metadata: Metadata = {
   title: 'Privacy',
   description: 'What AquaEcho stores about you and your swims, who can see it, and how to download or delete it.',
@@ -7,8 +8,9 @@ export const metadata: Metadata = {
 
 export default function Privacy() {
   return (
-    <article className="wrap stack prose">
-      <h1>Privacy</h1>
+    <>
+      <SeaHead title="Privacy" />
+      <article className="wrap stack prose">
       <p><strong>This is a working draft. It has not had legal review and will change before launch.</strong></p>
       <h2>What we store</h2>
       <p>Your email address, display name, age group, pool settings and goals. For each swim: when it started, how long it took, and the time, strokes and veering for each length. If you pair a watch, we store its type and when it was paired.</p>
@@ -29,5 +31,6 @@ export default function Privacy() {
       <h2>Taking or deleting your data</h2>
       <p>You can download everything or delete your account from Settings. If you signed in with Apple, we also ask Apple to end that link. You can check it in your Apple account settings. Our database and sign-in are run by Google Firebase, and our servers by Cloudflare.</p>
     </article>
+    </>
   );
 }

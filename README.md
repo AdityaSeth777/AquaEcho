@@ -67,8 +67,9 @@ Cues differ by rhythm, not strength, so they can be told apart in water. Phones 
 |---|---|
 | API and database rules | Working and tested locally. Not deployed |
 | Website and dashboard | Working and tested in a browser. Not deployed |
-| iPhone and Android app | Written. Screens tested in a browser. Not yet run on a phone |
-| Apple Watch and Wear OS apps | Written. Not yet run on a watch |
+| iPhone and Android app | Written. Screens tested in a browser. Not yet built or run on a phone |
+| Wear OS app | Builds. Not yet run on a watch |
+| Apple Watch app | Written. Not yet built with Xcode or run on a watch |
 | Motion detection | Swift and Kotlin libraries that agree on shared synthetic recordings |
 | Apple and Google sign-in | Written. Needs credentials before it can be tried |
 
@@ -216,13 +217,27 @@ Arrows show the main path. The apps also import `api-client`, `core` and `schema
 
 | Area | Choice |
 |---|---|
-| Website | Next.js 16, exported as static files |
+| Website | Next.js 16, exported as static files, with a three.js home page |
 | Phone app | Expo SDK 58, React Native, Expo Router |
 | Apple Watch | SwiftUI, HealthKit workout session, Core Motion |
 | Wear OS | Compose for Wear OS, foreground service, SensorManager |
 | API | Hono on Cloudflare Workers, Zod validation |
 | Data and sign-in | Firestore and Firebase Authentication |
 | Tooling | pnpm workspaces, Turborepo, strict TypeScript, Vitest, Playwright |
+
+### The home page
+
+The home page is one 3D scene that the reader dives through by scrolling. The code is in [apps/web/src/deep](apps/web/src/deep/scene.ts).
+
+```mermaid
+flowchart LR
+  sea["The sea<br/>AquaEcho's original home page"] --> pool["A swimmer drifts,<br/>feels a cue, and returns"] --> watch["A watch that plays<br/>the cue you press"] --> lengths["A swim drawn<br/>length by length"] --> gate["Back at the surface,<br/>the logo as a gate"]
+```
+
+- **It is decoration.** All the words are ordinary HTML, and the page works without WebGL.
+- **It can be paused.** For people who ask their device for less motion, it shows still pictures instead.
+- **It steps aside.** People who ask for more contrast get plain black behind the words.
+- **It adapts.** On a slow device the picture gets softer instead of stuttering.
 
 ## How guidance works
 

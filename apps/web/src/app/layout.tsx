@@ -1,5 +1,6 @@
 import { cssVariables, palette } from '@aquaecho/tokens';
 import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/montserrat';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { DESCRIPTION, SITE_URL, TITLE } from '@/lib/site';
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
   appleWebApp: { title: 'AquaEcho' },
   formatDetection: { telephone: false, email: false, address: false },
 };
-export const viewport: Viewport = { themeColor: palette.light.signal };
+export const viewport: Viewport = { themeColor: palette.dark.ground };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -56,3 +56,30 @@ test('icons, share image and manifest are all served', async ({ page, request })
   await page.goto('/privacy/');
   expect(await head('link[rel=canonical]', 'href')).toMatch(/\/privacy\/$/);
 });
+
+test('the 3D scene moves, can be paused, and stays still for people who ask for less motion', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto('/');
+  await expect(page.locator('canvas[data-ready]')).toBeAttached({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Pause motion' }).click();
+  await expect(page.getByRole('button', { name: 'Play motion' })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Play motion' })).toBeVisible({ timeout: 20_000 });
+  for (const name of ['Then you’re back on it', 'Learn three cues', 'Every length, there and back', 'Swim with us before launch']) {
+    await page.getByRole('heading', { name }).scrollIntoViewIfNeeded();
+  }
+  await page.getByRole('button', { name: 'Veering left' }).click();
+  expect(errors).toEqual([]);
+});
+
+test('without WebGL the page still works', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Veering left' }).click();
+  await expect(page.getByText('One long pulse. Steer right.')).toBeVisible();
+  await expect(page.locator('canvas[data-ready]')).toHaveCount(0);
+});

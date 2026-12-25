@@ -11,6 +11,7 @@ export function CueDemo() {
   const play = (id: CueId) => {
     const cue = CUES[id];
     navigator.vibrate?.(cue.pattern);
+    dispatchEvent(new CustomEvent('aquaecho-cue', { detail: { id, pattern: cue.pattern } })); // The 3D watch plays it too.
     const ctx = (audio.current ??= new AudioContext());
     void ctx.resume();
     let t = ctx.currentTime + 0.02;
