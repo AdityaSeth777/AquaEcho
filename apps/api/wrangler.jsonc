@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aquaecho-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI" },
+  "triggers": { "crons": ["17 * * * *"] },
+  // Public settings only. Secrets are set with `wrangler secret put`:
+  // FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY
+  "vars": {
+    "FIREBASE_PROJECT_ID": "demo-aquaecho",
+    "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:8081",
+    "MINORS_ENABLED": "false",
+    "AI_MODEL": ""
+  }
+}

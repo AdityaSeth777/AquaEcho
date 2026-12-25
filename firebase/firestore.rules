@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Clients may only read. Every write goes through the API, which uses a
+// service account and is not subject to these rules.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function isUser(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function coaches(swimmer) {
+      let link = /databases/$(db)/documents/links/$(swimmer + '_' + request.auth.uid);
+      return request.auth != null && exists(link) && get(link).data.status == 'active';
+    }
+
+    match /users/{uid} {
+      allow read: if isUser(uid);
+
+      match /sessions/{id} { allow read: if isUser(uid) || coaches(uid); }
+      match /stats/{id} { allow read: if isUser(uid) || coaches(uid); }
+      match /goals/{id} { allow read: if isUser(uid) || coaches(uid); }
+      match /meta/{id} { allow read: if isUser(uid); }
+      match /insights/{id} { allow read: if isUser(uid); }
+    }
+
+    match /links/{id} {
+      allow read: if request.auth != null
+        && (resource.data.swimmerUid == request.auth.uid || resource.data.coachUid == request.auth.uid);
+    }
+    // invites, deletions and anything else: no client access.
+  }
+}

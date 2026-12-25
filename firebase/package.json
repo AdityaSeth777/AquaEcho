@@ -1,0 +1,11 @@
+{
+  "name": "@aquaecho/firebase",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "emulators": "firebase emulators:start --project demo-aquaecho",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-aquaecho 'vitest run & a=$!; pnpm --filter @aquaecho/api test:emulator & b=$!; wait $a; ra=$?; wait $b; rb=$?; exit $((ra + rb))'"
+  },
+  "devDependencies": { "@firebase/rules-unit-testing": "^6.0.0", "firebase": "^13.5.1" }
+}
