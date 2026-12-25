@@ -68,7 +68,7 @@ Cues differ by rhythm, not strength, so they can be told apart in water. Phones 
 | Part | State |
 |---|---|
 | API and database rules | Working and tested locally. Not deployed |
-| Website and dashboard | Working and tested in a browser. Goes live when `prod-deploy` is updated. Until then, [aqua-echo.vercel.app](https://aqua-echo.vercel.app/) shows the previous version |
+| Website and dashboard | Live at [aqua-echo.vercel.app](https://aqua-echo.vercel.app/). Working and tested in a browser |
 | Android phone app | Builds. Screens tested in a browser. Not yet run on a phone |
 | iPhone app | Written. Screens tested in a browser. Not yet built with Xcode or run on a phone |
 | Wear OS app | Builds. Not yet run on a watch |
