@@ -13,7 +13,19 @@
         "dark": "./assets/icon-dark.png",
         "tinted": "./assets/icon-tinted.png"
       },
-      "bundleIdentifier": "com.anonymous.aquaecho"
+      "bundleIdentifier": "com.aquaecho.app",
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.healthkit": true
+      },
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSMotionUsageDescription": "AquaEcho reads motion to tell when you drift off a straight line and to count lengths.",
+        "NSHealthUpdateUsageDescription": "AquaEcho saves your swims to Apple Health when you ask it to.",
+        "NSHealthShareUsageDescription": "AquaEcho does not read your health data. It only saves your swims."
+      }
     },
     "web": {
       "output": "single",
@@ -30,6 +42,32 @@
           "imageWidth": 160,
           "backgroundColor": "#FFD400"
         }
+      ],
+      "expo-apple-authentication",
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification.png",
+          "color": "#000000"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          },
+          "ios": {
+            "deploymentTarget": "16.4",
+            "extraPods": [
+              {
+                "name": "AquaMotion",
+                "path": "../../../native/apple/AquaMotion"
+              }
+            ]
+          }
+        }
       ]
     ],
     "description": "Vibration on your wrist that helps blind and low-vision swimmers hold a straight line and count lengths.",
@@ -41,7 +79,11 @@
         "monochromeImage": "./assets/icon-android.png",
         "backgroundColor": "#FFD400"
       },
-      "package": "com.anonymous.aquaecho"
+      "package": "com.aquaecho.app",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     }
   }
 }

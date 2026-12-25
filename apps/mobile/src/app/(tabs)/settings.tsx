@@ -1,8 +1,10 @@
 import type { Units } from '@aquaecho/schema';
 import { signOut } from 'firebase/auth';
+import { leaveGoogle } from '@/lib/providers';
 import { useState } from 'react';
 import { perSwimmer, services, useApi, useProfile, useQueued } from '@/lib/data';
 import { Children, ForChild, Watches } from '@/lib/family';
+import { ConnectWatch, HealthSettings, ReminderSettings } from '@/lib/phone';
 import { Button, Check, Choice, ErrorText, Field, Heading, Notice, PoolPicker, Screen, Stack, Text, Title, confirm, useAction } from '@/lib/ui';
 
 export default perSwimmer(Settings);
@@ -19,7 +21,7 @@ function Settings() {
   const save = useAction();
   const account = useAction();
   const adult = profile.ageBand === 'adult';
-  const leave = () => signOut(services().auth);
+  const leave = async () => { await leaveGoogle().catch(() => undefined); await signOut(services().auth); };
   return (
     <Screen>
       <Title>Settings</Title>
@@ -42,6 +44,7 @@ function Settings() {
         setNotice('Settings saved.');
       })} />
       {notice ? <Notice>{notice}</Notice> : null}
+      <ConnectWatch />
       <Watches />
       {profile.guardianUid ? (
         <Stack>
@@ -53,6 +56,8 @@ function Settings() {
         </Stack>
       ) : <>
       <Children />
+      <ReminderSettings />
+      <HealthSettings />
       <Stack>
         <Heading>Account</Heading>
         <Text>To download your data, use Settings on the AquaEcho website.</Text>

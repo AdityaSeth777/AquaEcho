@@ -18,7 +18,8 @@ export default function Week() {
       <Title>This week</Title>
       <SwimmerPicker />
       <Loaded value={stats}>{(s) => { const t = s ?? emptyStats(week); return <Totals stats={t} units={units} extra={[['Swims', String(t.sessions)]]} />; }}</Loaded>
-      <Button title="Add a swim" onPress={() => router.push('/add')} />
+      <Button title="Start a guided swim" onPress={() => router.push('/guide')} />
+      <Button quiet title="Add a swim" onPress={() => router.push('/add')} />
       <WaitingSwims />
       <Loaded value={goals}>{(g) => (g.length ? <Stack><Heading>Goals</Heading><GoalList goals={g} uid={uid} /></Stack> : null)}</Loaded>
       <Stack>

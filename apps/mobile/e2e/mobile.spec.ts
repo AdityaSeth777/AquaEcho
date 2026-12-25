@@ -57,6 +57,40 @@ test('sign up, save a swim offline, and see it upload once online', async ({ pag
   await expect(page.getByText(/No swims yet/).first()).toBeVisible();
 });
 
+test('a guided swim counts down, shows progress, and saves only when held', async ({ page }) => {
+  await page.goto('http://localhost:8081/');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Email').fill(`s-${crypto.randomUUID()}@example.com`);
+  await page.getByLabel(/^Password/).fill('correct horse');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel(/^Name/).fill('Asha');
+  await page.getByRole('radio', { name: '18 or over' }).click();
+  for (const box of await page.getByRole('checkbox').all()) await box.click();
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await page.getByRole('button', { name: 'Start a guided swim' }).click();
+  await expect(page.getByText(/does not detect walls/)).toBeVisible();
+  await accessible(page);
+  await shot(page, 'guide');
+  await page.getByRole('radio', { name: '10 seconds' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('radio', { name: '10 seconds' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByText('Last cue: Veering left')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('lengths', { exact: true })).toBeVisible();
+  await accessible(page);
+  await shot(page, 'swimming');
+  const finish = page.getByRole('button', { name: 'Finish swim' });
+  await finish.click(); // A splash must not end the swim.
+  await expect(finish).toBeVisible();
+  await finish.click({ delay: 1700 });
+  await expect(page.getByText('Your swim is saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'See my swims' }).click();
+  await page.getByRole('main').filter({ has: page.getByRole('heading', { name: 'Swims', exact: true }) }).getByRole('link', { name: /50 metres in 1 minute/ }).click();
+  await expect(page.getByLabel(/Length 1.*Veered left 21 degrees/)).toBeVisible();
+  await expect(page.getByLabel(/Length 2.*Strokes not measured. Veering not measured/)).toBeVisible();
+});
+
 test('a child’s offline swim uploads to the child after switching back to the parent', async ({ page, context }) => {
   await page.goto('http://localhost:8081/');
   await page.getByRole('button', { name: 'Create an account' }).click();

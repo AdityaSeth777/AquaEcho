@@ -1,8 +1,9 @@
 import { explainSignIn } from '@aquaecho/client';
 import { CONSENT_VERSION, type AgeBand, type Pool, type Units } from '@aquaecho/schema';
-import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
-import { useState } from 'react';
+import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, type AuthCredential } from 'firebase/auth';
+import { useEffect, useState } from 'react';
 import { services } from './data';
+import { appleReady, askApple, askGoogle, googleReady } from './providers';
 import { Brand, Button, Check, Choice, ErrorText, Field, Notice, PoolPicker, Screen, Text, Title, useAction } from './ui';
 
 export function SignIn() {
@@ -16,6 +17,12 @@ export function SignIn() {
     if (creating && password.length < 8) throw new Error('Use at least 8 characters for your password.');
     await explainSignIn(() => (creating ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(services().auth, email.trim(), password));
   });
+  const [apple, setApple] = useState(false);
+  useEffect(() => { void appleReady().then(setApple); }, []);
+  const provider = (ask: () => Promise<AuthCredential | null>) => run(async () => {
+    const credential = await ask();
+    if (credential) await explainSignIn(() => signInWithCredential(services().auth, credential));
+  });
   return (
     <Screen>
       <Brand />
@@ -26,6 +33,8 @@ export function SignIn() {
       {error && <ErrorText>{error}</ErrorText>}
       <Button title={creating ? 'Create account' : 'Sign in'} busy={busy} onPress={submit} />
       <Button quiet title={creating ? 'I have an account' : 'Create an account'} onPress={() => setCreating(!creating)} />
+      {apple && <Button quiet title="Continue with Apple" onPress={() => provider(askApple)} />}
+      {googleReady && <Button quiet title="Continue with Google" onPress={() => provider(askGoogle)} />}
       {!creating && <Button quiet title="Reset password" onPress={() => run(async () => {
         if (!email.trim()) throw new Error('Enter your email above first.');
         await explainSignIn(() => sendPasswordResetEmail(services().auth, email.trim()));

@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["AquaGuideModule"] },
+  "android": { "modules": ["com.aquaecho.guide.AquaGuideModule"] }
+}

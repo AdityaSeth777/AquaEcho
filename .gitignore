@@ -19,6 +19,9 @@ playwright-report
 # Generated native projects (Expo prebuild)
 apps/mobile/ios
 apps/mobile/android
+apps/mobile/targets/*/Info.plist
+apps/mobile/targets/*/Assets.xcassets
+apps/mobile/targets/*/*.entitlements
 
 # Secrets and local config
 .env

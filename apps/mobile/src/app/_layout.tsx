@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { AccountProvider, outboxFor, useAccount } from '@/lib/data';
+import { HealthSync } from '@/lib/phone';
 import { ErrorText, Notice, Screen, Text, Title, fonts, useColors } from '@/lib/ui';
 import { Setup, SignIn } from '@/lib/welcome';
 
@@ -42,14 +43,14 @@ function Gate() {
     case 'unconfigured': return <Screen><Title>AquaEcho</Title><Text>This build has no server settings yet, so accounts are not available.</Text></Screen>;
     case 'signed-out': return <SignIn />;
     case 'needs-setup': return <Setup />;
-    case 'ready': return (
+    case 'ready': return <><HealthSync />
       <Stack screenOptions={{ headerStyle: { backgroundColor: c.ground }, headerTintColor: c.text, headerTitleStyle: { fontFamily: fonts.bold }, headerShadowVisible: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
         <Stack.Screen name="add" options={{ title: 'Add a swim' }} />
+        <Stack.Screen name="guide" />
         <Stack.Screen name="child" options={{ title: 'Add a child' }} />
         <Stack.Screen name="swim/[id]" options={{ title: 'Swim' }} />
         <Stack.Screen name="swimmer/[id]" options={{ title: 'Swimmer' }} />
-      </Stack>
-    );
+      </Stack></>;
   }
 }

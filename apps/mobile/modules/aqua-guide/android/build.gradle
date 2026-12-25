@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.aquaecho'
+version = '1.0.0'
+
+android {
+  namespace "com.aquaecho.guide"
+  defaultConfig { versionCode 1; versionName "1.0.0" }
+  // Shared with the Wear OS app, so both watch and phone behave the same.
+  sourceSets.main.java.srcDirs += [
+    file("$projectDir/../../../../../native/android/aquamotion/src/main/kotlin"),
+    file("$projectDir/../../../../../native/android/device"),
+  ]
+}
+
+dependencies {
+  implementation "androidx.health.connect:connect-client:1.1.0"
+  implementation "com.google.android.gms:play-services-wearable:20.0.1"
+  implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2"
+}
