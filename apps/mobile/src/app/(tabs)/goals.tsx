@@ -3,11 +3,14 @@ import { YARD_IN_METRES, type Achievement, type AchievementId, type GoalInput } 
 import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { services, useDocument, useGoals, useProfile } from '@/lib/data';
+import { perSwimmer, useApi, useDocument, useGoals, useProfile } from '@/lib/data';
+import { ForChild } from '@/lib/family';
 import { GoalList } from '@/lib/goal-list';
 import { Button, Choice, ErrorText, Field, Heading, Loaded, Screen, Stack, Text, Title, useAction } from '@/lib/ui';
 
-export default function Goals() {
+export default perSwimmer(Goals);
+function Goals() {
+  const api = useApi();
   const { uid, units } = useProfile();
   const goals = useGoals(uid);
   const earned = useDocument<{ items: Partial<Record<AchievementId, Achievement>> }>(`users/${uid}/meta/achievements`);
@@ -19,6 +22,7 @@ export default function Goals() {
   return (
     <Screen>
       <Title>Goals</Title>
+      <ForChild />
       <Loaded value={goals}>{(g) => (g.length ? <GoalList goals={g} uid={uid} editable /> : <Text>No goals yet. Set one below and your swims will count towards it.</Text>)}</Loaded>
       <Stack>
         <Heading>Set a goal</Heading>
@@ -30,7 +34,7 @@ export default function Goals() {
           const n = Number(target);
           if (!(n > 0)) throw new Error('Enter a target above zero.');
           const scale = metric === 'durationS' ? 60 : metric === 'distanceM' && units === 'yards' ? YARD_IN_METRES : 1;
-          await services().api.saveGoal(randomUUID(), { metric, period, target: n * scale });
+          await api.saveGoal(randomUUID(), { metric, period, target: n * scale });
           setTarget('');
         })} />
       </Stack>

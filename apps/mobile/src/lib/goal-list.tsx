@@ -2,7 +2,7 @@ import { currentPeriods } from '@aquaecho/client';
 import { formatDistance, formatDuration, goalProgress, speakDistance, speakDuration } from '@aquaecho/core';
 import type { Goal, GoalInput, Units } from '@aquaecho/schema';
 import { View } from 'react-native';
-import { services, useProfile, useStats } from './data';
+import { useApi, useProfile, useStats } from './data';
 import { Button, ErrorText, Loaded, Stack, Text, useAction, useColors } from './ui';
 
 const show = (m: GoalInput['metric'], v: number, u: Units, spoken = false) =>
@@ -11,6 +11,7 @@ const show = (m: GoalInput['metric'], v: number, u: Units, spoken = false) =>
 export function GoalList({ goals, uid, editable }: { goals: Goal[]; uid: string; editable?: boolean }) {
   const { units } = useProfile();
   const c = useColors();
+  const api = useApi();
   const periods = currentPeriods();
   const stats = { week: useStats(uid, periods.week), month: useStats(uid, periods.month) };
   const { error, run } = useAction();
@@ -28,7 +29,7 @@ export function GoalList({ goals, uid, editable }: { goals: Goal[]; uid: string;
                 <View style={{ height: 26, borderWidth: 3, borderColor: c.text }}><View style={{ height: '100%', width: `${percent}%`, backgroundColor: c.text }} /></View>
                 <Text>{met ? 'Goal met. ' : ''}{show(g.metric, value, units)} so far.</Text>
               </View>
-              {editable && <Button quiet title="Remove goal" label={`Remove goal: ${show(g.metric, g.target, units, true)} this ${g.period}`} onPress={() => run(() => services().api.deleteGoal(g.id))} />}
+              {editable && <Button quiet title="Remove goal" label={`Remove goal: ${show(g.metric, g.target, units, true)} this ${g.period}`} onPress={() => run(() => api.deleteGoal(g.id))} />}
             </Stack>
           );
         }}</Loaded>

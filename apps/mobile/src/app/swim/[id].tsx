@@ -3,7 +3,7 @@ import type { Session } from '@aquaecho/schema';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { services, useDocument, useProfile } from '@/lib/data';
+import { useApi, useDocument, useProfile } from '@/lib/data';
 import { Button, ErrorText, Heading, Loaded, Notice, Screen, Stack, Text, Title, Totals, confirm, dayName, useAction, useColors } from '@/lib/ui';
 
 export default function Swim() {
@@ -17,6 +17,7 @@ export default function Swim() {
 function Detail({ s, mine }: { s: Session; mine: boolean }) {
   const { units, aiInsights } = useProfile();
   const c = useColors();
+  const api = useApi();
   const [summary, setSummary] = useState<string | null>(null);
   const ai = useAction();
   const remove = useAction();
@@ -31,7 +32,7 @@ function Detail({ s, mine }: { s: Session; mine: boolean }) {
           <Heading>What changed</Heading>
           {facts.map((f) => <Text key={f.id}>{f.text}</Text>)}
           {mine && aiInsights && !summary && <Button quiet title="Summarise with AI" busy={ai.busy} onPress={() => ai.run(async () =>
-            setSummary((await services().api.insight(s.id)).summary ?? 'No AI summary is available for this swim. The facts above are complete.'))} />}
+            setSummary((await api.insight(s.id)).summary ?? 'No AI summary is available for this swim. The facts above are complete.'))} />}
           {summary && <Notice>{summary}</Notice>}
           {ai.error && <ErrorText>{ai.error}</ErrorText>}
         </Stack>
@@ -52,7 +53,7 @@ function Detail({ s, mine }: { s: Session; mine: boolean }) {
         </Stack>
       )}
       {mine && <Button quiet title="Delete swim" busy={remove.busy} onPress={() => confirm('Delete this swim?', 'It will be removed from your history, totals and goals. This cannot be undone.', 'Delete swim',
-        () => void remove.run(async () => { await services().api.deleteSession(s.id); router.back(); }))} />}
+        () => void remove.run(async () => { await api.deleteSession(s.id); router.back(); }))} />}
       {remove.error && <ErrorText>{remove.error}</ErrorText>}
     </>
   );

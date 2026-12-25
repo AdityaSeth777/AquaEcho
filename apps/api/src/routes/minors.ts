@@ -1,6 +1,6 @@
-import { CreateMinor, DEFAULT_CUES, Id, type Profile } from '@aquaecho/schema';
+import { CreateMinor, DEFAULT_CUES, Id, MINOR_PREFIX, type Profile } from '@aquaecho/schema';
 import { Hono } from 'hono';
-import { MINOR_PREFIX, audit, purgeUser } from '../account';
+import { audit, purgeUser } from '../account';
 import type { AppEnv } from '../env';
 import { ApiFailure } from '../errors';
 import { parse } from '../validate';

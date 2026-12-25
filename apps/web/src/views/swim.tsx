@@ -4,8 +4,7 @@ import type { Session } from '@aquaecho/schema';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { useDocument, useProfile } from '@/lib/data';
-import { firebase } from '@/lib/firebase';
+import { useApi, useDocument, useProfile } from '@/lib/data';
 import { Button, Confirm, ErrorText, Loaded, useAction } from '@/ui';
 import { Distance, Duration, FloorLine, Spoken, dayName } from '@/ui/swims';
 
@@ -23,6 +22,7 @@ const Missing = () => <><h1>Swim not found</h1><p>It may have been deleted. <Lin
 
 function Detail({ s, mine }: { s: Session; mine: boolean }) {
   const { units, aiInsights } = useProfile();
+  const api = useApi();
   const router = useRouter();
   const pace = pacePer100(s.distanceM, s.durationS, units);
   const facts = insightsFor(s);
@@ -70,17 +70,18 @@ function Detail({ s, mine }: { s: Session; mine: boolean }) {
         </section>
       )}
       {mine && <div><Confirm trigger="Delete swim" title="Delete this swim?" body="It will be removed from your history, totals and goals. This cannot be undone." action="Delete swim"
-        onConfirm={async () => { await firebase().api.deleteSession(s.id); router.replace('/app/swims/'); }} /></div>}
+        onConfirm={async () => { await api.deleteSession(s.id); router.replace('/app/swims/'); }} /></div>}
     </>
   );
 }
 
 function Summary({ id }: { id: string }) {
+  const api = useApi();
   const [text, setText] = useState<string | null>(null);
   const { busy, error, run } = useAction();
   return (
     <div className="stack">
-      {!text && <Button quiet busy={busy} onClick={() => run(async () => setText((await firebase().api.insight(id)).summary ?? 'No AI summary is available for this swim. The facts above are complete.'))}>Summarise with AI</Button>}
+      {!text && <Button quiet busy={busy} onClick={() => run(async () => setText((await api.insight(id)).summary ?? 'No AI summary is available for this swim. The facts above are complete.'))}>Summarise with AI</Button>}
       <p role="status">{text}</p>
       {error && <ErrorText>{error}</ErrorText>}
     </div>

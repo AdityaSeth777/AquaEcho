@@ -1,7 +1,7 @@
+import { MINOR_PREFIX } from '@aquaecho/schema';
 import type { Services } from './env';
 import type { Tx } from './store';
 
-export const MINOR_PREFIX = 'minor-';
 const PAGE = 200;
 /** The free Workers plan allows 50 outgoing requests per call, so stop well short of that. */
 const MAX_STEPS = 12;
@@ -9,7 +9,8 @@ const MAX_STEPS = 12;
 export const audit = (tx: Tx, type: string, actorUid: string, subjectUid: string, at: string) =>
   tx.set(`auditLog/${crypto.randomUUID()}`, { type, actorUid, subjectUid, at });
 
-const SUBCOLLECTIONS = ['sessions', 'stats', 'goals', 'meta', 'insights', 'deletedSessions'];
+/** Everything stored under one user. Deletion and backup both use this list. */
+export const SUBCOLLECTIONS = ['sessions', 'stats', 'goals', 'meta', 'insights', 'deletedSessions'];
 
 /** Deletes a bounded amount. Returns true once nothing is left. Safe to call repeatedly. */
 export async function purgeUser({ store, deleteAuthUser }: Services, uid: string): Promise<boolean> {

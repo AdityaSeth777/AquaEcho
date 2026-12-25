@@ -29,6 +29,8 @@ apps/mobile/android
 *.p12
 *.jks
 service-account*.json
+*.aqb
+accounts.json
 
 # Emulator data
 firebase-debug.log

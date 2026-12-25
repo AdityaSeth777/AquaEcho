@@ -13,7 +13,7 @@ export default function Terms() {
       <h2>AquaEcho is an aid, not a safety device</h2>
       <p>It can be wrong, stop working or run out of battery. It does not detect walls, lane ropes or other swimmers. Never swim alone because you have it, and never use it in place of a tapper, lifeguard or coach.</p>
       <h2>Who can use it</h2>
-      <p>Accounts are currently for people aged 18 or over.</p>
+      <p>Accounts are for people aged 18 or over. Where AquaEcho is open to under 18s, a parent or guardian adds them, manages their data and must make sure they are supervised in the water.</p>
       <h2>Your account</h2>
       <p>Keep your sign-in details private. Only give coach codes to people you trust with your swim history.</p>
       <h2>Not medical advice</h2>

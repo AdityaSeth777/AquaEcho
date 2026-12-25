@@ -56,3 +56,44 @@ test('sign up, save a swim offline, and see it upload once online', async ({ pag
   await page.getByRole('button', { name: 'Delete swim' }).click();
   await expect(page.getByText(/No swims yet/).first()).toBeVisible();
 });
+
+test('a child’s offline swim uploads to the child after switching back to the parent', async ({ page, context }) => {
+  await page.goto('http://localhost:8081/');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Email').fill(`g-${crypto.randomUUID()}@example.com`);
+  await page.getByLabel(/^Password/).fill('correct horse');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel(/^Name/).fill('Asha');
+  await page.getByRole('radio', { name: '18 or over' }).click();
+  for (const box of await page.getByRole('checkbox').all()) await box.click();
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Add a child' }).click();
+  await page.getByLabel(/^Child’s name/).fill('Mina');
+  await page.getByRole('radio', { name: 'Under 13' }).click();
+  for (const name of [/legal guardian/, /privacy page/, /responsible adult/]) await page.getByRole('checkbox', { name }).click();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Add child' }).click();
+  await expect(page.getByRole('radio', { name: 'Mina' })).toBeChecked();
+
+  await context.route('**/v1/sessions/**', (r) => r.abort());
+  await page.getByRole('button', { name: 'Add a swim' }).click();
+  await page.getByRole('radio', { name: 'Yesterday' }).click();
+  await page.getByLabel(/^Start time/).fill('07:30');
+  await page.getByLabel('Number of lengths').fill('12');
+  await page.getByLabel('Minutes').fill('10');
+  await page.getByRole('button', { name: 'Save swim' }).click();
+  await expect(page.getByRole('heading', { name: 'Waiting to upload' })).toBeVisible();
+  await accessible(page);
+  await shot(page, 'child');
+  await page.getByRole('radio', { name: 'Asha (you)' }).click();
+  await expect(page.getByRole('heading', { name: 'Waiting to upload' })).toHaveCount(0);
+
+  await context.unroute('**/v1/sessions/**');
+  const sent = page.waitForRequest((r) => r.method() === 'PUT' && r.url().includes('/v1/sessions/'));
+  await page.reload();
+  expect((await sent).headers()['x-swimmer']).toMatch(/^minor-/);
+  await expect(page.getByText('No swims yet').first()).toBeVisible();
+  await page.getByRole('radio', { name: 'Mina' }).click();
+  await expect(page.getByRole('link', { name: /300 metres in 10 minutes/ })).toBeVisible();
+});

@@ -1,6 +1,7 @@
 import { currentPeriods } from '@aquaecho/client';
 import { emptyStats } from '@aquaecho/core';
 import { router } from 'expo-router';
+import { SwimmerPicker } from '@/lib/family';
 import { GoalList } from '@/lib/goal-list';
 import { useGoals, useProfile, useStats, useSwims } from '@/lib/data';
 import { Button, Heading, Loaded, Screen, Stack, SwimLinks, Text, Title, Totals } from '@/lib/ui';
@@ -15,6 +16,7 @@ export default function Week() {
   return (
     <Screen>
       <Title>This week</Title>
+      <SwimmerPicker />
       <Loaded value={stats}>{(s) => { const t = s ?? emptyStats(week); return <Totals stats={t} units={units} extra={[['Swims', String(t.sessions)]]} />; }}</Loaded>
       <Button title="Add a swim" onPress={() => router.push('/add')} />
       <WaitingSwims />

@@ -140,6 +140,9 @@ export type Profile = {
   guardianUid?: string;
 };
 
+/** Children have no sign-in of their own. Their ids start with this. */
+export const MINOR_PREFIX = 'minor-';
+
 /** A guardian adds a child. There is no other way for an under 18 to have a profile. */
 export const CreateMinor = z.object({
   displayName: z.string().trim().min(1).max(60),

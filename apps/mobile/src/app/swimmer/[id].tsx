@@ -2,7 +2,7 @@ import { currentPeriods } from '@aquaecho/client';
 import { emptyStats } from '@aquaecho/core';
 import { linkId, type CoachLink } from '@aquaecho/schema';
 import { router, useLocalSearchParams } from 'expo-router';
-import { services, useGoals, useLinks, useProfile, useStats, useSwims } from '@/lib/data';
+import { useApi, useGoals, useLinks, useProfile, useStats, useSwims } from '@/lib/data';
 import { GoalList } from '@/lib/goal-list';
 import { Button, ErrorText, Heading, Loaded, Screen, Stack, SwimLinks, Text, Title, Totals, confirm, useAction } from '@/lib/ui';
 
@@ -18,6 +18,7 @@ export default function Swimmer() {
 
 function Detail({ link }: { link: CoachLink }) {
   const { units } = useProfile();
+  const api = useApi();
   const uid = link.swimmerUid;
   const { week } = currentPeriods();
   const stats = useStats(uid, week);
@@ -31,7 +32,7 @@ function Detail({ link }: { link: CoachLink }) {
       <Loaded value={goals}>{(g) => (g.length ? <Stack><Heading>Goals</Heading><GoalList goals={g} uid={uid} /></Stack> : null)}</Loaded>
       <Stack><Heading>Latest swims</Heading><Loaded value={swims}>{(s) => (s.length ? <SwimLinks swims={s} units={units} owner={uid} /> : <Text>No swims yet.</Text>)}</Loaded></Stack>
       <Button quiet title="Stop coaching" onPress={() => confirm(`Stop coaching ${link.swimmerName}?`, 'You will lose access to their swims. They can invite you again.', 'Stop coaching',
-        () => void run(async () => { await services().api.endLink(link.id); router.back(); }))} />
+        () => void run(async () => { await api.endLink(link.id); router.back(); }))} />
       {error && <ErrorText>{error}</ErrorText>}
     </>
   );

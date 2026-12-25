@@ -25,15 +25,16 @@ export default function Root() {
 function Gate() {
   const account = useAccount();
   const c = useColors();
-  const uid = account.state === 'ready' ? account.profile.uid : null;
+  // Children's swims wait in queues of their own, and upload whoever is on screen.
+  const uids = account.state === 'ready' ? [account.me, ...account.children].map((p) => p.uid).join() : '';
   useEffect(() => {
-    if (!uid) return;
-    const flush = () => void outboxFor(uid).flush();
+    if (!uids) return;
+    const flush = () => uids.split(',').forEach((uid) => void outboxFor(uid).flush());
     flush();
     const timer = setInterval(flush, RETRY_MS);
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') flush(); });
     return () => { clearInterval(timer); sub.remove(); };
-  }, [uid]);
+  }, [uids]);
 
   switch (account.state) {
     case 'loading': return <Screen><Notice>Loading</Notice></Screen>;
@@ -45,6 +46,7 @@ function Gate() {
       <Stack screenOptions={{ headerStyle: { backgroundColor: c.ground }, headerTintColor: c.text, headerTitleStyle: { fontFamily: fonts.bold }, headerShadowVisible: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
         <Stack.Screen name="add" options={{ title: 'Add a swim' }} />
+        <Stack.Screen name="child" options={{ title: 'Add a child' }} />
         <Stack.Screen name="swim/[id]" options={{ title: 'Swim' }} />
         <Stack.Screen name="swimmer/[id]" options={{ title: 'Swimmer' }} />
       </Stack>

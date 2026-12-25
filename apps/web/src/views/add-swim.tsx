@@ -3,14 +3,14 @@ import { localDate } from '@aquaecho/client';
 import type { SessionInput, Stroke } from '@aquaecho/schema';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { useProfile } from '@/lib/data';
-import { firebase } from '@/lib/firebase';
+import { useApi, useProfile } from '@/lib/data';
 import { Button, Choice, ErrorText, Field, Form, PoolPicker, useAction } from '@/ui';
 
 const STROKES = [['freestyle', 'Freestyle'], ['backstroke', 'Backstroke'], ['breaststroke', 'Breaststroke'], ['butterfly', 'Butterfly'], ['mixed', 'Mixed']] as const;
 
 export function AddSwim() {
   const profile = useProfile();
+  const api = useApi();
   const router = useRouter();
   // One id per form, so pressing Save twice cannot create two swims.
   const id = useRef<string>(undefined);
@@ -37,7 +37,7 @@ export function AddSwim() {
           // Only the average is known. The swim page hides per-length detail for manual entries.
           lengths: Array.from({ length: n }, () => ({ durationS: durationS / n, restAfterS: 0, strokes: null, veers: null })),
         };
-        await firebase().api.saveSession((id.current ??= crypto.randomUUID()), swim);
+        await api.saveSession((id.current ??= crypto.randomUUID()), swim);
         router.replace(`/app/swim/?id=${id.current}`);
       })}>
         <Field label="Date" type="date" required max={localDate()} value={date} onChange={(e) => setDate(e.target.value)} />

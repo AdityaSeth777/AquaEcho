@@ -91,15 +91,15 @@ export function Form({ onSubmit, children }: { onSubmit: () => void; children: R
 }
 
 /** Native dialog: traps focus, closes on Escape and returns focus by itself. */
-export function Confirm({ trigger, title, body, action, onConfirm }: {
-  trigger: string; title: string; body: string; action: string; onConfirm: () => Promise<unknown>;
+export function Confirm({ trigger, label, title, body, action, onConfirm }: {
+  trigger: string; /** Fuller name for screen readers, when several triggers read the same. */ label?: string; title: string; body: string; action: string; onConfirm: () => Promise<unknown>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const { busy, error, run } = useAction();
   return (
     <>
-      <Button quiet onClick={() => ref.current?.showModal()}>{trigger}</Button>
+      <Button quiet aria-label={label} onClick={() => ref.current?.showModal()}>{trigger}</Button>
       <dialog ref={ref} aria-labelledby={id}>
         <h2 id={id}>{title}</h2>
         <p>{body}</p>

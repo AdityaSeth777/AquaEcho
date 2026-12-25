@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
+import { createBackup, restoreBackup } from '../src/backup';
 import { FirestoreStore } from '../src/firestore';
 import { harness, profile, swim } from './helpers';
 
@@ -35,4 +36,16 @@ it('does not lose totals when swims arrive at the same time', async () => {
   const saved = res.filter((r) => r.status === 201).length;
   expect(saved).toBe(3);
   expect(await store.get(`users/${uid}/stats/all`)).toMatchObject({ sessions: saved });
+}, 40_000);
+
+it('backs up and restores through real Firestore', async () => {
+  const uid = `u-${randomUUID()}`;
+  await harness({}, store).call(uid, 'PUT', '/me', profile);
+  await store.transaction(async (tx) => tx.set(`users/${uid}/meta/numbers`, { half: 0.5, whole: 2, none: null, list: [{ a: 1 }], at: '2026-12-25T10:00:00Z' }));
+  const key = Buffer.alloc(32, 7).toString('base64');
+  const { file } = await createBackup(store, key);
+  await expect(restoreBackup(store, file, key)).rejects.toThrow('already has data');
+  const empty = new FirestoreStore(`demo-restore-${randomUUID().slice(0, 8)}`, async () => 'owner', host);
+  await restoreBackup(empty, file, key);
+  for (const path of [`users/${uid}`, `users/${uid}/meta/numbers`]) expect(await empty.get(path)).toEqual(await store.get(path));
 }, 40_000);

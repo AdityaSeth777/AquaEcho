@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator } from 'firebase/auth';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
+import { createElement, useEffect, useState, type ComponentType } from 'react';
 import { startAuth } from './auth';
 
 const host = process.env.EXPO_PUBLIC_EMULATOR_HOST;
@@ -16,6 +16,9 @@ const config = host
       appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
     };
 const isConfigured = Boolean(config.apiKey && config.projectId);
+
+/** Keep this off until under 18s are open on the server too. */
+export const minorsOpen = Boolean(host) || process.env.EXPO_PUBLIC_MINORS_ENABLED === 'true';
 
 let started: ClientServices | null = null;
 export function services(): ClientServices {
@@ -34,13 +37,13 @@ export function services(): ClientServices {
   return (started = { auth, db, api });
 }
 
-export const { useDocument, useSwims, useGoals, useStats, useLinks, useAccount, useProfile, AccountProvider } =
+export const { useDocument, useSwims, useGoals, useStats, useLinks, useAccount, useProfile, useFamily, useApi, useWatches, AccountProvider } =
   createData(services, isConfigured);
 
 const outboxes = new Map<string, Outbox>();
 export function outboxFor(uid: string): Outbox {
   let box = outboxes.get(uid);
-  if (!box) outboxes.set(uid, (box = createOutbox(AsyncStorage, services().api, uid)));
+  if (!box) outboxes.set(uid, (box = createOutbox(AsyncStorage, services().api.forSwimmer(uid), uid)));
   return box;
 }
 export function useQueued(uid: string): Queued[] {
@@ -48,3 +51,8 @@ export function useQueued(uid: string): Queued[] {
   useEffect(() => outboxFor(uid).subscribe(set), [uid]);
   return queued;
 }
+
+/** Starts a screen afresh when the swimmer changes, so one person's form or code never shows for another. */
+export const perSwimmer = (Screen: ComponentType) => function PerSwimmer() {
+  return createElement(Screen, { key: useProfile().uid });
+};

@@ -1,6 +1,7 @@
 import { emptyStats } from '@aquaecho/core';
 import { useState } from 'react';
 import { useProfile, useStats, useSwims } from '@/lib/data';
+import { ForChild } from '@/lib/family';
 import { Button, Heading, Loaded, Screen, Stack, SwimLinks, Text, Title, Totals } from '@/lib/ui';
 import { WaitingSwims } from '@/lib/waiting';
 
@@ -13,6 +14,7 @@ export default function Swims() {
   return (
     <Screen>
       <Title>Swims</Title>
+      <ForChild />
       <WaitingSwims />
       <Stack>
         <Heading>All time</Heading>

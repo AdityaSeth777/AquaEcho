@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react';
 import { AccountProvider, useAccount } from '@/lib/data';
 import { ErrorText } from '@/ui';
 import { Brand } from '@/ui/logo';
+import { SwimmerPicker } from './family';
 import { Setup } from './setup';
 
 const NAV = [['/app/', 'This week'], ['/app/swims/', 'Swims'], ['/app/goals/', 'Goals'], ['/app/coach/', 'Coaching'], ['/app/settings/', 'Settings']] as const;
@@ -25,8 +26,9 @@ function Gate({ children }: { children: ReactNode }) {
         <nav aria-label="Main">
           {NAV.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</Link>)}
         </nav>
+        <SwimmerPicker />
       </header>
-      <main id="main" tabIndex={-1} className="sections">{children}</main>
+      <main id="main" tabIndex={-1} className="sections" key={account.profile.uid}>{children}</main>
     </div>
   );
 }

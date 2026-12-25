@@ -16,6 +16,9 @@ const config = emulated
 /** False until the project's settings are supplied, so the public pages still work without them. */
 export const isConfigured = Boolean(config.apiKey && config.projectId);
 
+/** Keep this off until under 18s are open on the server too. */
+export const minorsOpen = emulated || process.env.NEXT_PUBLIC_MINORS_ENABLED === 'true';
+
 let services: ReturnType<typeof start> | null = null;
 function start() {
   const app = getApps()[0] ?? initializeApp(config);

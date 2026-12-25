@@ -3,8 +3,7 @@ import { ACHIEVEMENTS, formatDistance, formatDuration, goalProgress } from '@aqu
 import { currentPeriods } from '@aquaecho/client';
 import { YARD_IN_METRES, type Achievement, type AchievementId, type Goal, type GoalInput, type PeriodStats, type Units } from '@aquaecho/schema';
 import { useId, useState } from 'react';
-import { useDocument, useGoals, useProfile, useStats } from '@/lib/data';
-import { firebase } from '@/lib/firebase';
+import { useApi, useDocument, useGoals, useProfile, useStats } from '@/lib/data';
 import { Button, Choice, ErrorText, Field, Form, Loaded, useAction } from '@/ui';
 
 const show = (metric: GoalInput['metric'], v: number, units: Units) =>
@@ -12,6 +11,7 @@ const show = (metric: GoalInput['metric'], v: number, units: Units) =>
 
 export function GoalList({ goals, uid, units, editable }: { goals: Goal[]; uid?: string; units?: Units; editable?: boolean }) {
   const me = useProfile();
+  const api = useApi();
   const owner = uid ?? me.uid;
   const periods = currentPeriods();
   const week = useStats(owner, periods.week);
@@ -23,7 +23,7 @@ export function GoalList({ goals, uid, units, editable }: { goals: Goal[]; uid?:
         {goals.map((g) => (
           <Loaded key={g.id} value={g.period === 'week' ? week : month}>
             {(stats) => <GoalRow goal={g} stats={stats} units={units ?? me.units}
-              onRemove={editable ? () => run(() => firebase().api.deleteGoal(g.id)) : undefined} />}
+              onRemove={editable ? () => run(() => api.deleteGoal(g.id)) : undefined} />}
           </Loaded>
         ))}
       </ul>
@@ -48,6 +48,7 @@ function GoalRow({ goal, stats, units, onRemove }: { goal: Goal; stats: PeriodSt
 
 export function Goals() {
   const { uid, units } = useProfile();
+  const api = useApi();
   const goals = useGoals(uid);
   const earned = useDocument<{ items: Partial<Record<AchievementId, Achievement>> }>(`users/${uid}/meta/achievements`);
   const [metric, setMetric] = useState<GoalInput['metric']>('distanceM');
@@ -64,7 +65,7 @@ export function Goals() {
         <Form onSubmit={() => run(async () => {
           const n = Number(target);
           const scale = metric === 'durationS' ? 60 : metric === 'distanceM' && units === 'yards' ? YARD_IN_METRES : 1;
-          await firebase().api.saveGoal(crypto.randomUUID(), { metric, period, target: n * scale });
+          await api.saveGoal(crypto.randomUUID(), { metric, period, target: n * scale });
           setTarget('');
         })}>
           <Choice legend="Measure" name="metric" value={metric} onChange={setMetric} options={[['distanceM', 'Distance'], ['sessions', 'Number of swims'], ['durationS', 'Time']]} />

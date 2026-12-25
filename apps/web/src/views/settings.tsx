@@ -2,12 +2,12 @@
 import type { Units, UpdateProfile } from '@aquaecho/schema';
 import { signOut } from 'firebase/auth';
 import { useState } from 'react';
-import { useProfile } from '@/lib/data';
+import { useApi, useProfile } from '@/lib/data';
 import { firebase } from '@/lib/firebase';
 import { Button, Check, Choice, Confirm, ErrorText, Field, Form, PoolPicker, useAction } from '@/ui';
+import { Children, Watches } from './family';
 
-async function downloadEverything() {
-  const { api } = firebase();
+async function downloadEverything(api: ReturnType<typeof useApi>) {
   const first = await api.exportPage();
   const sessions = [...first.sessions];
   for (let next = first.next; next; ) {
@@ -24,6 +24,8 @@ async function downloadEverything() {
 
 export function Settings() {
   const profile = useProfile();
+  const api = useApi();
+  const child = Boolean(profile.guardianUid);
   const [name, setName] = useState(profile.displayName);
   const [pool, setPool] = useState(profile.pool);
   const [units, setUnits] = useState<Units>(profile.units);
@@ -39,7 +41,7 @@ export function Settings() {
       <Form onSubmit={() => save.run(async () => {
         setNotice('');
         const patch: UpdateProfile = { displayName: name, pool, units, cues, ...(adult ? { aiInsights: ai } : {}) };
-        await firebase().api.updateProfile(patch);
+        await api.updateProfile(patch);
         setNotice('Settings saved.');
       })}>
         <Field label="Name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
@@ -58,14 +60,19 @@ export function Settings() {
         <div><Button type="submit" busy={save.busy}>Save settings</Button></div>
         <p role="status">{notice}</p>
       </Form>
+      <Watches />
+      {!child && <Children />}
       <section className="stack">
-        <h2>Your data</h2>
+        <h2>{child ? 'Their data' : 'Your data'}</h2>
         <div className="row">
-          <Button quiet busy={exporting.busy} onClick={() => exporting.run(downloadEverything)}>Download my data</Button>
+          <Button quiet busy={exporting.busy} onClick={() => exporting.run(() => downloadEverything(api))}>{child ? 'Download their data' : 'Download my data'}</Button>
+          {child ? <Confirm trigger={`Remove ${profile.displayName}`} title={`Remove ${profile.displayName}?`} action="Remove child"
+            body="This withdraws your consent. Their profile, swims, goals and coach links will be permanently deleted."
+            onConfirm={() => firebase().api.removeChild(profile.uid)} /> : <>
           <Button quiet onClick={() => void signOut(firebase().auth)}>Sign out</Button>
           <Confirm trigger="Delete account" title="Delete your account?" action="Delete account"
-            body="Your profile, swims, goals and coach links will be permanently deleted. Download your data first if you want to keep it."
-            onConfirm={async () => { await firebase().api.deleteAccount(); await signOut(firebase().auth); }} />
+            body="Your profile, swims, goals and coach links will be permanently deleted, along with any children you added. Download your data first if you want to keep it."
+            onConfirm={async () => { await firebase().api.deleteAccount(); await signOut(firebase().auth); }} /></>}
         </div>
         {exporting.error && <ErrorText>{exporting.error}</ErrorText>}
       </section>

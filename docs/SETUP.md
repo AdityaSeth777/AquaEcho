@@ -55,7 +55,25 @@ wrangler secret put FIREBASE_PRIVATE_KEY
 wrangler deploy --env=""
 ```
 
-### 3. Apps
+### 3. Backups
+
+The free Firestore plan has no managed backups. This saves an encrypted copy of the database:
+
+```sh
+export BACKUP_KEY=...   # make one with: openssl rand -base64 32
+export FIREBASE_PROJECT_ID=... FIREBASE_CLIENT_EMAIL=... FIREBASE_PRIVATE_KEY=...
+pnpm --filter @aquaecho/api backup save /path/outside/this/repo/2027-01-01.aqb
+pnpm --filter @aquaecho/api backup check FILE     # can it be read?
+pnpm --filter @aquaecho/api backup restore FILE   # only into an empty project
+```
+
+- Keep the key in a password manager, away from the files. Without it a backup cannot be opened.
+- Never put backups in this repository or in GitHub Actions artifacts, because the repository is public.
+- Each backup reads every document once, which counts towards the 50,000 free reads a day.
+- Delete backups after 30 days. After a restore, delete again any account that was deleted since the backup was made.
+- Sign-in accounts are separate: `firebase auth:export accounts.json`. Treat that file as a secret too.
+
+### 4. Apps
 
 Copy `.env.example` to `.env.local` in `apps/web` and `apps/mobile` and fill it in. These values are public by design.
 

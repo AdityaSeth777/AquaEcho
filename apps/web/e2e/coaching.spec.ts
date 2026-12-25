@@ -19,6 +19,7 @@ test('a coach sees a swimmer only while linked', async ({ browser }) => {
   await expect(coach.locator('.totals')).toContainText('500 m');
   await checkAccessible(coach);
   await coach.getByRole('list').getByRole('link', { name: /500 metres/ }).click();
+  await expect(coach).toHaveURL(/\/app\/swim\//);
   await expect(coach.locator('.totals')).toContainText('500 m');
   await expect(coach.getByRole('button', { name: 'Delete swim' })).toHaveCount(0);
   const swimUrl = coach.url();
