@@ -1,7 +1,7 @@
 import Foundation
 
 /// One reading, already reduced to what detection needs. Keep in step with SwimDetector.kt.
-public struct MotionSample: Sendable {
+public struct MotionSample: Sendable, Equatable {
     public var t: Double
     /// Radians, positive anticlockwise seen from above (towards the swimmer's left).
     public var yaw: Double
