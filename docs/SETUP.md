@@ -1,0 +1,62 @@
+# Setup
+
+## Run it locally (no accounts needed)
+
+Needs Node 22 or later, pnpm, Java 21, and the Firebase CLI.
+
+```sh
+pnpm install
+pnpm --filter @aquaecho/firebase emulators          # terminal 1
+pnpm --filter @aquaecho/api dev                     # terminal 2
+NEXT_PUBLIC_USE_EMULATORS=1 pnpm --filter @aquaecho/web dev          # terminal 3, http://localhost:3000
+EXPO_PUBLIC_EMULATOR_HOST=127.0.0.1 pnpm --filter @aquaecho/mobile start   # terminal 4
+```
+
+Emulator data is lost when the emulators stop.
+
+## Tests
+
+| Command | Checks |
+|---|---|
+| `pnpm typecheck`, `pnpm test` | Shared logic and API |
+| `pnpm test:rules` | Security rules, and the API against real Firestore behaviour |
+| `pnpm e2e` | Web and mobile in a browser. Build both first, as in `.github/workflows/ci.yml` |
+| `swift test` in `native/apple/AquaMotion` | Motion detection, Swift |
+| `./gradlew test` in `native/android` | Motion detection, Kotlin |
+
+## Connect the real services
+
+### 1. Firebase
+
+1. Create a project on the free plan. Create Firestore in **eur3 (Europe)**. The location cannot be changed later.
+2. Turn on Email/Password, Google and Apple sign-in. Add the website's domain to the authorised domains.
+3. Deploy the security rules **before** anyone signs up:
+   `cd firebase && firebase deploy --only firestore --project YOUR_PROJECT_ID`
+4. Register a web app and note its settings.
+5. Create a service account key with the **Cloud Datastore User** and **Firebase Authentication Admin** roles only.
+
+### 2. Cloudflare API
+
+Edit the top-level `vars` in `apps/api/wrangler.jsonc`:
+
+| Setting | Value |
+|---|---|
+| `FIREBASE_PROJECT_ID` | Your project ID |
+| `ALLOWED_ORIGINS` | The website's address, with no trailing slash |
+| `MINORS_ENABLED` | Keep `false` until legal review and guardian consent are done |
+| `AI_MODEL` | A Workers AI text model available on the free plan. Empty means AI is off |
+
+Then, in `apps/api`:
+
+```sh
+wrangler login
+wrangler secret put FIREBASE_CLIENT_EMAIL
+wrangler secret put FIREBASE_PRIVATE_KEY
+wrangler deploy --env=""
+```
+
+### 3. Apps
+
+Copy `.env.example` to `.env.local` in `apps/web` and `apps/mobile` and fill it in. These values are public by design.
+
+**Never commit the service account key or paste it into a chat.** It gives full access to every user's data. Enter it only through `wrangler secret put`.

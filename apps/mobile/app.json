@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "AquaEcho",
+    "slug": "aquaecho",
+    "scheme": "aquaecho",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": { "supportsTablet": true },
+    "web": { "output": "single", "bundler": "metro" },
+    "plugins": ["expo-router", "expo-font", "expo-splash-screen"]
+  }
+}
