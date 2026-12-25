@@ -1,0 +1,17 @@
+{
+  "input": {
+    "startedAt": 1798227000, "timeZone": "Asia/Kolkata", "durationS": 61.5,
+    "lengths": [
+      { "durationS": 25.004, "restAfterS": 5.5, "strokes": 18, "veers": [{ "atS": 9.876, "direction": "left", "degrees": 21.239 }] },
+      { "durationS": 28.25, "restAfterS": 0.0, "strokes": null, "veers": null }
+    ]
+  },
+  "expected": {
+    "startedAt": "2026-12-25T19:30:00Z", "localDate": "2026-12-26", "localHour": 1, "durationS": 61.5,
+    "pool": { "length": 25, "units": "metres" }, "stroke": "freestyle", "source": "device", "appVersion": "1.0", "algorithmVersion": "1",
+    "lengths": [
+      { "durationS": 25, "restAfterS": 5.5, "strokes": 18, "veers": [{ "atS": 9.88, "direction": "left", "degrees": 21.24 }] },
+      { "durationS": 28.25, "restAfterS": 0, "strokes": null, "veers": null }
+    ]
+  }
+}

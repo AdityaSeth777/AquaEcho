@@ -1,0 +1,32 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-feature android:name="android.hardware.type.watch" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+  <!-- A health service must hold a sensor permission. This one needs no prompt and gives no access to heart rate or other body data. -->
+  <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+
+  <!-- No backup: the pairing token must stay on this watch. -->
+  <application android:name=".AquaApp" android:label="@string/app_name" android:icon="@mipmap/ic_launcher"
+    android:theme="@style/App" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_transfer">
+    <!-- Works without the phone nearby. -->
+    <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:taskAffinity="">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <service android:name=".SwimService" android:exported="false" android:foregroundServiceType="health" />
+    <!-- Only Google Play services can reach this, and only for an app with the same id and signature. -->
+    <service android:name=".PhoneLink" android:exported="true">
+      <intent-filter>
+        <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+        <data android:scheme="wear" android:host="*" android:path="/token" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

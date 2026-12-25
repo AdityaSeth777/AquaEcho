@@ -1,7 +1,42 @@
 node_modules
-.next
 .DS_Store
-.DS_Store/
-package-lock.json
-yarn.lock
+
+# Build output
+.next
+out
+dist
+.turbo
+.expo
+.wrangler
+.build
+.gradle
+build
+*.tsbuildinfo
+coverage
+test-results
+playwright-report
+
+# Generated native projects (Expo prebuild)
+apps/mobile/ios
+apps/mobile/android
+apps/mobile/targets/*/Info.plist
+apps/mobile/targets/*/Assets.xcassets
+apps/mobile/targets/*/*.entitlements
+
+# Secrets and local config
 .env
+.env.*
+!.env.example
+.dev.vars
+*.p8
+*.p12
+*.jks
+service-account*.json
+*.aqb
+accounts.json
+
+# Emulator data
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.kotlin

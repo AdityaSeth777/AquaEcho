@@ -1,0 +1,25 @@
+{
+  "synthetic": true,
+  "durations": [
+    25,
+    25,
+    25,
+    25
+  ],
+  "veers": [
+    [],
+    [
+      "left"
+    ],
+    [
+      "right"
+    ],
+    []
+  ],
+  "cues": [
+    "veer-left",
+    "on-course",
+    "veer-right",
+    "on-course"
+  ]
+}

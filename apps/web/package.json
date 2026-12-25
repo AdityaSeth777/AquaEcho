@@ -1,0 +1,33 @@
+{
+  "name": "@aquaecho/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "tsc",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@aquaecho/api-client": "workspace:*",
+    "@aquaecho/client": "workspace:*",
+    "@aquaecho/core": "workspace:*",
+    "@aquaecho/schema": "workspace:*",
+    "@aquaecho/tokens": "workspace:*",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.2.0",
+    "@fontsource-variable/montserrat": "^6.0.0",
+    "firebase": "^13.5.1",
+    "next": "^16.5.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.66.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.188.0"
+  }
+}
