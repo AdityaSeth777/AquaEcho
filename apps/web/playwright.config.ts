@@ -13,7 +13,11 @@ export default defineConfig({
   timeout: 40_000,
   expect: { timeout: 8_000 },
   reporter: 'list',
-  use: { baseURL: web, channel: 'chrome', trace: 'retain-on-failure' },
+  use: {
+    baseURL: web, channel: 'chrome', trace: 'retain-on-failure',
+    // NO_GPU=1 draws 3D on the processor, as CI does.
+    launchOptions: { args: process.env.NO_GPU ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [] },
+  },
   webServer: [
     { command: `node e2e/serve.mjs ../out ${port}`, url: web },
     { command: 'node e2e/serve.mjs ../../mobile/dist/web 8081', url: 'http://localhost:8081' },

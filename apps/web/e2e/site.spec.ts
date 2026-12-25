@@ -1,5 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { checkAccessible } from './helpers';
+
+/** Waits for the 3D scene and sets it moving. Without a graphics card, as on CI, it starts still. */
+async function play(page: Page) {
+  await expect(page.locator('canvas[data-ready]')).toBeAttached({ timeout: 20_000 });
+  const button = page.getByRole('button', { name: /^(Play|Pause) motion$/ });
+  if (await button.getAttribute('aria-label') === 'Play motion') await button.click();
+  await expect(page.getByRole('button', { name: 'Pause motion' })).toBeVisible();
+}
 
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const [size, viewport] of [['phone', { width: 360, height: 740 }], ['desktop', { width: 1280, height: 800 }]] as const) {
@@ -62,7 +70,7 @@ test('the 3D scene moves, can be paused, and stays still for people who ask for 
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('/');
-  await expect(page.locator('canvas[data-ready]')).toBeAttached({ timeout: 20_000 });
+  await play(page);
   await page.getByRole('button', { name: 'Pause motion' }).click();
   await expect(page.getByRole('button', { name: 'Play motion' })).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -73,6 +81,18 @@ test('the 3D scene moves, can be paused, and stays still for people who ask for 
   }
   await page.getByRole('button', { name: 'Veering left' }).click();
   expect(errors).toEqual([]);
+});
+
+test('without a graphics card the scene waits to be played', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name) { return name === 0x9246 ? 'Google SwiftShader' : real.call(this, name); };
+  });
+  await page.goto('/');
+  await expect(page.locator('canvas[data-ready]')).toBeAttached({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'Play motion' })).toBeVisible();
+  await page.mouse.move(200, 200);
+  await expect(page.locator('html[data-cursor]')).toHaveCount(0);
 });
 
 test('without WebGL the page still works', async ({ page }) => {
@@ -97,7 +117,7 @@ test('the preloader plays once a visit and never blocks the page', async ({ page
 
 test('the custom pointer frames what it is over, and pausing brings the normal one back', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('canvas[data-ready]')).toBeAttached({ timeout: 20_000 });
+  await play(page);
   const link = page.getByRole('link', { name: 'Create an account' });
   await link.hover();
   await expect(page.locator('html[data-cursor]')).toBeAttached();

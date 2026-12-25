@@ -35,13 +35,24 @@ const STILLS = [0.5, 1.2, 1.62, 1.9, 2.5, 3.6, 4.6];
 const { smoothstep, clamp, lerp } = THREE.MathUtils;
 const paths = (['from', 'to'] as const).map((k) => new THREE.CatmullRomCurve3(SHOTS.map((s) => new THREE.Vector3(...s[k])), false, 'catmullrom', 0.25));
 
-export type Deep = { goTo: (place: number) => void; move: (on: boolean) => void; dispose: () => void };
+export type Deep = {
+  /** No graphics card, so the processor draws the picture. Moving it would freeze the page. */
+  weak: boolean;
+  goTo: (place: number) => void; move: (on: boolean) => void; dispose: () => void;
+};
+
+function drawnByProcessor() {
+  const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const name = info ? String(gl!.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
 
 /** One continuous world: sea, pool, watch, lengths, and back out to the sea. Throws if WebGL is not available. */
-export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean; seaOnly?: boolean }): Deep {
-  const small = Math.min(innerWidth, innerHeight) < 600;
+export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean; seaOnly?: boolean; onTooSlow?: () => void }): Deep {
+  const weak = drawnByProcessor(), small = weak || Math.min(innerWidth, innerHeight) < 600;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
-  let ratio = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
+  let ratio = weak ? 0.5 : Math.min(devicePixelRatio, small ? 1.5 : 1.75);
   renderer.setClearColor('#02040b');
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, 1, 0.05, 90);
@@ -114,7 +125,7 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
     return { pool, floor, ropes, swimmer, cue, rays, beams, motes, bubbles, watch, watchCue, lengths, gate, mirror };
   }
 
-  let time = 12, moving = !options.still, still = options.still, target = 0.5, place = 0.5, steer = 0, steerTo = 0, lastCue = -9, tapped = true, shake = 0;
+  let time = 12, moving = !options.still && !weak, still = !moving, target = 0.5, place = 0.5, steer = 0, steerTo = 0, lastCue = -9, tapped = true, shake = 0;
   const pointer = new THREE.Vector2(), look = new THREE.Vector2(), lookAt = new THREE.Vector3(), wrist = new THREE.Vector3(), hitAt = new THREE.Vector3();
 
   /** Draws the gate upside down on its own. Seen through the same camera, that is its reflection. */
@@ -226,7 +237,7 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
     wake();
   };
 
-  let frame = 0, last = 0, slow = 0, onScreen = true;
+  let frame = 0, last = 0, slow = 0, crawl = 0, asked = false, onScreen = true;
   const loop = (now: number) => {
     const gap = last ? (now - last) / 1000 : 1 / 60, dt = Math.min(gap, 0.05);
     last = now; frame = 0;
@@ -236,6 +247,12 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
     // A slow device gets a softer picture rather than a stuttering one.
     slow = gap > 0.026 ? slow + 1 : Math.max(0, slow - 0.5);
     if (slow > 40 && ratio > 0.8) { slow = 0; ratio *= 0.8; resize(); }
+    // Under ten frames a second the whole page suffers: soften it at once, then stop. Pressing play still works.
+    crawl = gap > 0.1 ? crawl + 1 : Math.max(0, crawl - 0.5);
+    if (crawl > 8 && moving && !asked) {
+      crawl = 0;
+      if (ratio > 0.5) { ratio = Math.max(0.5, ratio / 2); resize(); } else { moving = false; still = true; options.onTooSlow?.(); }
+    }
     if (onScreen && !document.hidden && (moving || place !== target)) frame = requestAnimationFrame(loop); else last = 0;
   };
   const wake = () => { if (!frame && onScreen && !document.hidden) frame = requestAnimationFrame(loop); };
@@ -265,8 +282,12 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
   document.addEventListener('visibilitychange', wake);
 
   return {
-    goTo(to) { target = still ? STILLS.reduce((x, s) => (Math.abs(s - to) < Math.abs(x - to) ? s : x)) : clamp(to, 0.5, 4.7); wake(); },
-    move(on) { moving = on; still = !on; wake(); },
+    weak,
+    goTo(to) {
+      const next = still ? STILLS.reduce((x, s) => (Math.abs(s - to) < Math.abs(x - to) ? s : x)) : clamp(to, 0.5, 4.7);
+      if (next !== target) { target = next; wake(); } // Scrolling between stills has nothing to draw.
+    },
+    move(on) { asked = on; moving = on; still = !on; wake(); },
     dispose() {
       cancelAnimationFrame(frame); onScreen = false;
       seen.disconnect(); watchSize.disconnect();

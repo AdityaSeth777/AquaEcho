@@ -24,14 +24,14 @@ export function DeepScene({ seaOnly = false }: { seaOnly?: boolean }) {
       sections.forEach((s, i) => { const { top, height } = s.getBoundingClientRect(); if (top <= middle) at = i + Math.min((middle - top) / height, 1); });
       deep.current?.goTo(at);
     };
-    const onPreference = () => { deep.current?.move(!reduced.matches); setMoving(!reduced.matches); place(); };
+    const onPreference = () => { const on = !reduced.matches && !deep.current?.weak; deep.current?.move(on); setMoving(on); place(); };
 
     void import('./scene').then(({ createDeep }) => {
       if (gone || !canvas.current) return;
-      try { deep.current = createDeep(canvas.current, { still: reduced.matches, seaOnly }); } catch { openLoader(); return; } // No WebGL: the page stays plain black.
+      try { deep.current = createDeep(canvas.current, { still: reduced.matches, seaOnly, onTooSlow: () => { setMoving(false); place(); } }); } catch { openLoader(); return; } // No WebGL: the page stays plain black.
       canvas.current.dataset.ready = '';
       requestAnimationFrame(() => requestAnimationFrame(openLoader)); // The first frame is slow to draw. Open once it is there.
-      setMoving(!reduced.matches);
+      setMoving(!reduced.matches && !deep.current.weak);
       place();
     }, openLoader);
     if (!seaOnly) { addEventListener('scroll', place, { passive: true }); addEventListener('resize', place); }
