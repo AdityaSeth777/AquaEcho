@@ -7,6 +7,8 @@
 
 Vibration on your wrist that helps blind and low-vision swimmers hold a straight line, count lengths and review their swims.
 
+**[Visit the website: aqua-echo.vercel.app](https://aqua-echo.vercel.app/)**
+
 [![CI](https://github.com/AdityaSeth777/AquaEcho/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/AdityaSeth777/AquaEcho/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-0b5cad)](LICENSE.md)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-b45309)](#project-status)
@@ -66,8 +68,9 @@ Cues differ by rhythm, not strength, so they can be told apart in water. Phones 
 | Part | State |
 |---|---|
 | API and database rules | Working and tested locally. Not deployed |
-| Website and dashboard | Working and tested in a browser. Not deployed |
-| iPhone and Android app | Written. Screens tested in a browser. Not yet built or run on a phone |
+| Website and dashboard | Working and tested in a browser. Goes live when `prod-deploy` is updated. Until then, [aqua-echo.vercel.app](https://aqua-echo.vercel.app/) shows the previous version |
+| Android phone app | Builds. Screens tested in a browser. Not yet run on a phone |
+| iPhone app | Written. Screens tested in a browser. Not yet built with Xcode or run on a phone |
 | Wear OS app | Builds. Not yet run on a watch |
 | Apple Watch app | Written. Not yet built with Xcode or run on a watch |
 | Motion detection | Swift and Kotlin libraries that agree on shared synthetic recordings |
@@ -234,8 +237,9 @@ flowchart LR
   sea["The sea<br/>AquaEcho's original home page"] --> pool["A swimmer drifts,<br/>feels a cue, and returns"] --> watch["A watch that plays<br/>the cue you press"] --> lengths["A swim drawn<br/>length by length"] --> gate["Back at the surface,<br/>the logo as a gate"]
 ```
 
+- **The sea answers.** Rings of light spread from the name, and the pointer leaves glowing ripples.
 - **It is decoration.** All the words are ordinary HTML, and the page works without WebGL.
-- **It can be paused.** For people who ask their device for less motion, it shows still pictures instead.
+- **It can be paused,** which also brings back the normal pointer. For people who ask their device for less motion, it shows still pictures instead.
 - **It steps aside.** People who ask for more contrast get plain black behind the words.
 - **It adapts.** On a slow device the picture gets softer instead of stuttering.
 
@@ -663,7 +667,7 @@ flowchart LR
 flowchart LR
   repo["Repository"]
   repo -->|"wrangler deploy"| worker["Cloudflare Workers<br/>API and hourly job"]
-  repo -->|"static files"| host["Any static host<br/>website"]
+  repo -->|"push to prod-deploy"| host["Vercel<br/>website"]
   repo -->|"firebase deploy"| rules["Firestore<br/>security rules"]
   repo -->|"Xcode"| apple["App Store<br/>iPhone with Apple Watch"]
   repo -->|"Gradle"| play["Google Play<br/>phone and Wear OS"]
@@ -671,7 +675,7 @@ flowchart LR
   rules --> store
 ```
 
-Nothing is deployed yet. The steps are in [docs/SETUP.md](docs/SETUP.md#connect-the-real-services).
+The API, database rules and apps are not deployed yet. The steps are in [docs/SETUP.md](docs/SETUP.md#connect-the-real-services).
 
 ## Contributing
 

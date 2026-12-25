@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Cursor } from './cursor';
+import { openLoader } from './loader';
 import type { Deep } from './scene';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
@@ -13,7 +15,7 @@ export function DeepScene({ seaOnly = false }: { seaOnly?: boolean }) {
     let gone = false;
     const reduced = matchMedia(REDUCED);
     // People who ask for more contrast get plain black behind the words.
-    if (matchMedia('(prefers-contrast: more), (forced-colors: active)').matches) return;
+    if (matchMedia('(prefers-contrast: more), (forced-colors: active)').matches) { openLoader(); return; }
 
     const sections = [...document.querySelectorAll<HTMLElement>('[data-shot]')];
     const place = () => {
@@ -26,11 +28,12 @@ export function DeepScene({ seaOnly = false }: { seaOnly?: boolean }) {
 
     void import('./scene').then(({ createDeep }) => {
       if (gone || !canvas.current) return;
-      try { deep.current = createDeep(canvas.current, { still: reduced.matches, seaOnly }); } catch { return; } // No WebGL: the page stays plain black.
+      try { deep.current = createDeep(canvas.current, { still: reduced.matches, seaOnly }); } catch { openLoader(); return; } // No WebGL: the page stays plain black.
       canvas.current.dataset.ready = '';
+      requestAnimationFrame(() => requestAnimationFrame(openLoader)); // The first frame is slow to draw. Open once it is there.
       setMoving(!reduced.matches);
       place();
-    }, () => {});
+    }, openLoader);
     if (!seaOnly) { addEventListener('scroll', place, { passive: true }); addEventListener('resize', place); }
     reduced.addEventListener('change', onPreference);
     return () => {
@@ -44,6 +47,7 @@ export function DeepScene({ seaOnly = false }: { seaOnly?: boolean }) {
   return (
     <>
       <canvas ref={canvas} className={seaOnly ? 'deep sea' : 'deep'} aria-hidden="true" />
+      {moving && !seaOnly && <Cursor />}
       {moving !== null && <button type="button" className="motion" onClick={toggle} aria-label={moving ? 'Pause motion' : 'Play motion'}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={moving ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 3v18l14-9z'} /></svg>
       </button>}

@@ -20,7 +20,7 @@ Emulator data is lost when the emulators stop.
 |---|---|
 | `pnpm typecheck`, `pnpm test` | Shared logic and API |
 | `pnpm test:rules` | Security rules, and the API against real Firestore behaviour |
-| `pnpm e2e` | Web and mobile in a browser. Build both first, as in `.github/workflows/ci.yml` |
+| `pnpm e2e` | Web and mobile in a browser. Build both first, as in `.github/workflows/ci.yml`. Add `WEB_PORT=3100` if port 3000 is in use |
 | `swift test` in `native/apple/AquaMotion` | Motion detection, Swift |
 | `./gradlew test` in `native/android` | Motion detection, Kotlin |
 
@@ -75,7 +75,20 @@ pnpm --filter @aquaecho/api backup restore FILE   # only into an empty project
 - Delete backups after 30 days. After a restore, delete again any account that was deleted since the backup was made.
 - Sign-in accounts are separate: `firebase auth:export accounts.json`. Treat that file as a secret too.
 
-### 4. Apps
+### 4. Website
+
+The website is on Vercel at <https://aqua-echo.vercel.app/>, and deploys when `prod-deploy` is updated. In the Vercel project's settings, before the first deployment from this layout:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `apps/web`, with "Include files outside the root directory" on |
+| Framework | Next.js, with the default build command |
+| Node.js version | 22 or later |
+| Environment variables | Those in `apps/web/.env.example`. Without them the site works, but says accounts are not open yet |
+
+Also add `https://aqua-echo.vercel.app` to the API's `ALLOWED_ORIGINS` and to Firebase's authorised domains.
+
+### 5. Apps
 
 Copy `.env.example` to `.env.local` in `apps/web` and `apps/mobile` and fill it in. These values are public by design.
 

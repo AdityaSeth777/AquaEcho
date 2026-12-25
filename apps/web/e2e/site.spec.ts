@@ -3,8 +3,8 @@ import { checkAccessible } from './helpers';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const [size, viewport] of [['phone', { width: 360, height: 740 }], ['desktop', { width: 1280, height: 800 }]] as const) {
-    test(`public pages, ${colorScheme}, ${size}`, async ({ browser }) => {
-      const page = await (await browser.newContext({ colorScheme, viewport, reducedMotion: 'reduce', baseURL: 'http://localhost:3000' })).newPage();
+    test(`public pages, ${colorScheme}, ${size}`, async ({ browser, baseURL }) => {
+      const page = await (await browser.newContext({ colorScheme, viewport, reducedMotion: 'reduce', baseURL })).newPage();
       for (const path of ['/', '/privacy/', '/terms/', '/sign-in/']) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -48,7 +48,7 @@ test('icons, share image and manifest are all served', async ({ page, request })
   const manifest = await (await request.get((await head('link[rel=manifest]', 'href'))!)).json() as { icons: { src: string }[] };
   for (const path of [...paths, ...manifest.icons.map((i) => i.src), '/robots.txt', '/sitemap.xml']) {
     expect(path).toBeTruthy();
-    const res = await request.get(path!);
+    const res = await request.get(new URL(path!, page.url()).pathname); // Share images use the live site's full address.
     expect(res.status(), path!).toBe(200);
     expect((await res.body()).length, path!).toBeGreaterThan(50);
   }
@@ -82,4 +82,27 @@ test('without WebGL the page still works', async ({ page }) => {
   await page.getByRole('button', { name: 'Veering left' }).click();
   await expect(page.getByText('One long pulse. Steer right.')).toBeVisible();
   await expect(page.locator('canvas[data-ready]')).toHaveCount(0);
+});
+
+test('the preloader plays once a visit and never blocks the page', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.loader').waitFor({ state: 'hidden', timeout: 15_000 });
+  await page.reload();
+  await expect(page.locator('.loader')).toBeHidden({ timeout: 300 });
+  await page.route('**/*.js', (r) => r.abort());
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await page.locator('.loader').waitFor({ state: 'hidden', timeout: 15_000 }); // Even if no script ever loads.
+});
+
+test('the custom pointer frames what it is over, and pausing brings the normal one back', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('canvas[data-ready]')).toBeAttached({ timeout: 20_000 });
+  const link = page.getByRole('link', { name: 'Create an account' });
+  await link.hover();
+  await expect(page.locator('html[data-cursor]')).toBeAttached();
+  const box = (await link.boundingBox())!;
+  await expect.poll(async () => Math.round((await page.locator('.cursor-ring').boundingBox())!.width)).toBe(Math.round(box.width + 16));
+  await page.getByRole('button', { name: 'Pause motion' }).click();
+  await expect(page.locator('html[data-cursor]')).toHaveCount(0);
 });

@@ -79,14 +79,38 @@ input:not([type=radio], [type=checkbox]) { width: 100%; min-height: 3.2rem; padd
 .words h2 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 900; line-height: 1; }
 .words > p { font-size: 1.2rem; margin-top: 1.25rem; }
 .words .cues, .words .facts { margin-top: 2rem; }
-@media (min-width: 54rem) and (min-aspect-ratio: 21/20) { .step { background: linear-gradient(90deg, rgb(2 4 14 / .9) 25%, rgb(2 4 14 / .55) 42%, transparent 60%); } }
+@media (min-width: 54rem) and (min-aspect-ratio: 21/20) { .step { position: relative; } .step::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(2 4 14 / .9) 25%, rgb(2 4 14 / .55) 42%, transparent 60%); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); } }
 /* Tall screens: the picture gets its own space, then the words arrive on a solid ground. */
 @media not ((min-width: 54rem) and (min-aspect-ratio: 21/20)) {
   .step { min-height: 0; padding: 62svh 0 0; }
+  .surface.last { background: linear-gradient(transparent 38%, rgb(2 4 11 / .85) 52%); }
   .words { position: relative; width: 100%; padding: 1rem 1.25rem 3rem; background: rgb(2 4 14 / .93); }
   .words::before { content: ''; position: absolute; inset: auto 0 100%; height: 6rem; background: linear-gradient(transparent, rgb(2 4 14 / .93)); }
   .words > * { max-width: 34rem; margin-inline: auto; }
 }
+/* The logo draws itself, then its echo opens on to the sea. */
+@property --hole { syntax: '<percentage>'; inherits: false; initial-value: -10%; }
+.loader { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; animation: open 1.4s 5s cubic-bezier(.6, 0, .3, 1) both;
+  background: radial-gradient(circle, transparent var(--hole), rgb(125 240 255) calc(var(--hole) + .2%), rgb(20 90 255 / .5) calc(var(--hole) + 1.5%), #02040b calc(var(--hole) + 9%)); }
+.loader svg { width: 7rem; overflow: visible; animation: gone .45s 5s ease-in both; }
+.loader path { stroke: #fff; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: draw .85s cubic-bezier(.5, 0, .2, 1) forwards; }
+.loader path:nth-child(2) { animation-duration: .3s; animation-delay: .6s; }
+.loader path:nth-child(3) { stroke: #7db8ff; animation-delay: .65s; }
+[data-open] .loader, [data-open] .loader svg { animation-delay: 0s; }
+[data-seen] .loader { display: none; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes gone { to { opacity: 0; transform: scale(1.7); } }
+@keyframes open { from { --hole: -10%; } to { --hole: 130%; visibility: hidden; } }
+
+/* The pointer: a dot, and a ring that frames what you can press. */
+.cursor { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .2s; }
+[data-cursor] .cursor { opacity: 1; }
+[data-cursor], [data-cursor] * { cursor: none !important; }
+.cursor-dot { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #000; }
+.cursor-ring { position: absolute; border: 3px solid #7df0ff; box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1.5px #000; }
+.cursor-echo { position: absolute; width: 240px; height: 240px; margin: -120px; border-radius: 50%; border: 3px solid #7df0ff; animation: echo .9s ease-out both; }
+@keyframes echo { from { transform: scale(.1); } to { transform: scale(1); opacity: 0; } }
+
 .sea-head { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: 21rem; background: #02040b; color: #fff; }
 .sea-head .deep { position: absolute; }
 .sea-head::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(2 4 14 / .8), transparent 75%); }
@@ -154,5 +178,5 @@ dialog { max-width: min(34rem, 100% - 2rem); border: 6px solid var(--text); back
 dialog::backdrop { background: rgb(0 0 0 / .75); }
 dialog > * + * { margin-top: 1.25rem; }
 
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-@media (forced-colors: active) { .surface h1 span + span { color: CanvasText; background: none; } .choice input:checked + span { outline: 3px solid Highlight; } .rhythm i:not([data-off]) { background: ButtonText; forced-color-adjust: none; } }
+@media (prefers-reduced-motion: reduce) { .loader { display: none; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (forced-colors: active) { .loader { display: none; } .surface h1 span + span { color: CanvasText; background: none; } .choice input:checked + span { outline: 3px solid Highlight; } .rhythm i:not([data-off]) { background: ButtonText; forced-color-adjust: none; } }

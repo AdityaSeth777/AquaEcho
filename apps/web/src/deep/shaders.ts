@@ -1,4 +1,4 @@
-/** Legacy AquaEcho sea, kept as it was: Perlin noise by Stefan Gustavson, folded into sharp crests. */
+/** The sea from AquaEcho's original home page, now seen from below: Perlin noise by Stefan Gustavson, folded into sharp crests. */
 const noise = /* glsl */ `
 vec4 permute(vec4 x) { return mod(((x*34.0)+1.0)*x, 289.0); }
 vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
@@ -28,11 +28,8 @@ float cnoise(vec3 P) {
   return 2.2 * mix(nyz.x, nyz.y, f.x);
 }`;
 
-export const RIPPLES = 10;
-
 export const seaVertex = /* glsl */ `
 uniform float uTime;
-uniform vec3 uRipples[${RIPPLES}]; // x, z, seconds since it started
 varying float vElevation;
 varying vec3 vWorld;
 ${noise}
@@ -40,10 +37,6 @@ void main() {
   vec4 p = modelMatrix * vec4(position, 1.0);
   float e = sin(p.x * 4.0 + uTime * 0.75) * sin(p.z * 1.5 + uTime * 0.75) * 0.2;
   for (float i = 1.0; i <= 4.0; i++) e -= abs(cnoise(vec3(p.xz * 3.0 * i, uTime * 0.2)) * 0.15 / i);
-  for (int i = 0; i < ${RIPPLES}; i++) {
-    float age = uRipples[i].z, d = distance(p.xz, uRipples[i].xy) - age * 1.1;
-    e += 0.11 * sin(d * 14.0) * exp(-d * d * 9.0) * exp(-age * 1.3) * smoothstep(0.0, 0.15, age);
-  }
   p.y += e;
   vElevation = e;
   vWorld = p.xyz;
@@ -53,13 +46,10 @@ void main() {
 export const seaFragment = /* glsl */ `
 varying float vElevation;
 varying vec3 vWorld;
-uniform vec3 uDeep;
-uniform vec3 uCrest;
 void main() {
   float m = (vElevation + 0.08) * 5.0;
   float d = distance(vWorld, cameraPosition);
-  vec3 c = mix(uDeep, uCrest, m) * (1.0 - 0.6 * smoothstep(8.0, 15.0, d));
-  if (cameraPosition.y < vWorld.y) c = mix(vec3(0.0, 0.05, 0.28), vec3(0.25, 0.68, 1.0), clamp(m * 0.45 + 0.45, 0.0, 1.0)) * exp(-d * 0.24);
+  vec3 c = mix(vec3(0.0, 0.05, 0.28), vec3(0.25, 0.68, 1.0), clamp(m * 0.45 + 0.45, 0.0, 1.0)) * exp(-d * 0.24);
   gl_FragColor = vec4(max(c, 0.0), 1.0);
 }`;
 

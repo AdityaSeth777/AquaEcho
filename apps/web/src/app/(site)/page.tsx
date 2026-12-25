@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DeepScene } from '@/deep/deep';
+import { Loader } from '@/deep/loader';
 import { CueDemo } from '@/ui/cue-demo';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
@@ -8,6 +9,8 @@ export const metadata: Metadata = { alternates: { canonical: '/' } };
 /** Each `data-shot` section is one scene in src/deep/scene.ts, in the same order. */
 export default function Home() {
   return (
+    <>
+    <Loader />
     <div className="dive">
       <DeepScene />
       <section className="surface" data-shot>
@@ -62,5 +65,6 @@ export default function Home() {
         <a className="button" href="mailto:contact@adityaseth.in?subject=Testing%20AquaEcho">Email us about testing</a>
       </section>
     </div>
+    </>
   );
 }

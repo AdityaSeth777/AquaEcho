@@ -1,7 +1,8 @@
 import { CUES } from '@aquaecho/core';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { floorFragment, rayFragment, RIPPLES, seaFragment, seaVertex, speckFragment, speckVertex, worldVertex } from './shaders';
+import { createOcean } from './ocean';
+import { floorFragment, rayFragment, seaFragment, seaVertex, speckFragment, speckVertex, worldVertex } from './shaders';
 import { createSwimmer } from './swimmer';
 import { createGate, createLengths, createRings, createRopes, createWatch } from './things';
 
@@ -11,8 +12,8 @@ type Shot = { at: number; from: V3; to: V3; aside: number; lift?: number };
 
 const WATCH_Z = -13, LENGTHS_Z = -26, GATE_Z = -46;
 const SHOTS: Shot[] = [
-  { at: 0.5, from: [0, 0.5, 5], to: [0, 0.5, 0], aside: 0 }, // The original home page.
-  { at: 0.9, from: [0, 0.42, 4.4], to: [0, 0.1, 0], aside: 0 },
+  { at: 0.5, from: [0, 1.15, 5], to: [0, 1.15, 0], aside: 0 }, // The view from the original home page.
+  { at: 0.9, from: [0, 0.75, 4.4], to: [0, 0.1, 0], aside: 0 },
   { at: 1.08, from: [0.9, -0.55, 3.5], to: [0, -0.75, -0.2], aside: 0.5 },
   { at: 1.2, from: [2.1, -0.95, 1.5], to: [0, -0.95, -0.35], aside: 1 },
   { at: 1.42, from: [1.5, -0.62, 2.4], to: [0, -1.1, -0.6], aside: 1 },
@@ -25,8 +26,8 @@ const SHOTS: Shot[] = [
   { at: 3.45, from: [1.5, 0.9, LENGTHS_Z + 6.4], to: [0, -2.4, LENGTHS_Z + 1.6], aside: 1 },
   { at: 3.8, from: [-0.8, 1.3, LENGTHS_Z + 5.9], to: [0, -2.4, LENGTHS_Z + 1.6], aside: 1 },
   { at: 4.0, from: [0, -0.9, GATE_Z + 14], to: [0, 0.4, GATE_Z], aside: 0.3 },
-  { at: 4.2, from: [0, 0.75, GATE_Z + 12.5], to: [0, 0.75, GATE_Z], aside: 0, lift: 0.1 },
-  { at: 4.7, from: [0, 0.75, GATE_Z + 11.2], to: [0, 0.75, GATE_Z], aside: 0, lift: 0.17 },
+  { at: 4.2, from: [0, 1.0, GATE_Z + 12.5], to: [0, 1.0, GATE_Z], aside: 0, lift: 0.1 },
+  { at: 4.7, from: [0, 1.1, GATE_Z + 12], to: [0, 1.1, GATE_Z], aside: 0, lift: 0.2 },
 ];
 /** With reduced motion the picture cuts between these instead of travelling. */
 const STILLS = [0.5, 1.2, 1.62, 1.9, 2.5, 3.6, 4.6];
@@ -43,24 +44,22 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
   let ratio = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
   renderer.setClearColor('#02040b');
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, 1, 0.05, 40);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, 1, 0.05, 90);
 
+  const ocean = createOcean(small);
+  scene.add(ocean.root);
+
+  /** The same surface from underneath. */
   const sea = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 20, small ? 220 : 340, small ? 220 : 340),
     new THREE.ShaderMaterial({
       vertexShader: seaVertex, fragmentShader: seaFragment, side: THREE.DoubleSide,
-      uniforms: {
-        uTime: { value: 0 }, uDeep: { value: new THREE.Color('#1e40af') }, uCrest: { value: new THREE.Color('#60a5fa') },
-        uRipples: { value: Array.from({ length: RIPPLES }, () => new THREE.Vector3(0, 0, 99)) },
-      },
+      uniforms: { uTime: { value: 0 } },
     }),
   );
   sea.rotation.x = -Math.PI / 2;
   sea.frustumCulled = false;
   scene.add(sea);
-  const ripples = sea.material.uniforms.uRipples!.value as THREE.Vector3[];
-  let nextRipple = 0;
-  const ripple = (x: number, z: number) => { ripples[nextRipple++ % RIPPLES]!.set(x, z, 0); };
 
   const murk = new THREE.FogExp2('#020a24', 0);
   scene.fog = murk;
@@ -107,18 +106,36 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
     lengths.root.position.set(0, -2.4, LENGTHS_Z);
     const gate = createGate();
     gate.position.set(0, 0, GATE_Z);
+    gate.traverse((o) => o.layers.enable(1));
+    sun.layers.enable(1);
+    const mirror = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    ocean.uniforms.uMirror.value = mirror.texture;
     scene.add(pool, watch.root, watchCue.mesh, lengths.root, gate);
-    return { pool, floor, ropes, swimmer, cue, rays, beams, motes, bubbles, watch, watchCue, lengths, gate };
+    return { pool, floor, ropes, swimmer, cue, rays, beams, motes, bubbles, watch, watchCue, lengths, gate, mirror };
   }
 
   let time = 12, moving = !options.still, still = options.still, target = 0.5, place = 0.5, steer = 0, steerTo = 0, lastCue = -9, tapped = true, shake = 0;
-  const pointer = new THREE.Vector2(), look = new THREE.Vector2(), lookAt = new THREE.Vector3(), wrist = new THREE.Vector3();
+  const pointer = new THREE.Vector2(), look = new THREE.Vector2(), lookAt = new THREE.Vector3(), wrist = new THREE.Vector3(), hitAt = new THREE.Vector3();
+
+  /** Draws the gate upside down on its own. Seen through the same camera, that is its reflection. */
+  function reflect({ gate, mirror }: NonNullable<typeof world>) {
+    gate.scale.y = -1;
+    camera.layers.set(1);
+    renderer.setRenderTarget(mirror);
+    renderer.setClearColor(0, 0);
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.setClearColor('#02040b', 1);
+    camera.layers.set(0);
+    gate.scale.y = 1;
+  }
 
   function draw(dt: number) {
     time += dt;
     const p = place, u = sea.material.uniforms;
     u.uTime!.value = time;
-    for (const r of ripples) r.z += dt;
+    ocean.update(time, dt);
 
     let i = 0;
     while (i < SHOTS.length - 2 && p > SHOTS[i + 1]!.at) i++;
@@ -127,19 +144,25 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
     paths[1]!.getPoint(along, lookAt);
     look.lerp(pointer, 1 - Math.exp(-dt * 3));
     camera.position.x += look.x * 0.18; camera.position.y += look.y * 0.05;
+    if (camera.position.y > 0.3) camera.position.y += Math.sin(time * 0.55) * 0.035;
     camera.lookAt(lookAt);
+    if (camera.position.y > 0.3) camera.rotateZ(Math.sin(time * 0.38) * 0.008); // Afloat, barely.
     const { width: w, height: h } = size, wide = w > h * 1.05, aside = lerp(a.aside, b.aside, f), lift = lerp(a.lift ?? 0, b.lift ?? 0, f);
     if (!wide) camera.position.lerp(lookAt, -0.4 * aside); // A tall screen is narrow, so step back.
     // Beside the words on a wide screen, above them on a tall one.
-    camera.setViewOffset(w, h, wide ? -w * 0.2 * aside : 0, h * (wide ? lift : lift * 1.55 + 0.2 * aside), w, h);
+    camera.setViewOffset(w, h, wide ? -w * 0.2 * aside : 0, h * (wide ? lift : lift * 1.3 + 0.2 * aside), w, h);
+    const above = camera.position.y > 0.02;
+    ocean.root.visible = above;
+    ocean.uniforms.uEcho.value.set(0, p > 3 ? GATE_Z : -1.5, 1);
     sea.position.z = Math.round((camera.position.z - 5) / 0.5) * 0.5;
 
+    sea.visible = !above;
     if (world) {
       const s = p - 1, travel = time * 0.95;
       const inPool = p > 0.7 && p < 2.15;
       world.pool.visible = world.beams.visible = inPool;
       murk.density = inPool ? 0.2 : 0;
-      sea.visible = p < 2.3 || p > 3.86;
+      sea.visible = !above && (p < 2.3 || p > 3.86);
       if (inPool) {
         // Straight, then drifting left, then back on line.
         const drift = smoothstep(s, 0.4, 0.62) * (1 - smoothstep(s, 0.7, 0.88));
@@ -183,7 +206,8 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
       lengths.root.visible = p > 2.8 && p < 4.05;
       if (lengths.root.visible) { lengths.draw(smoothstep(p, 2.98, 3.62)); lengths.root.rotation.y = -0.3 + look.x * 0.06; }
       gate.visible = p > 3.85;
-      if (gate.visible) { gate.position.y = -0.1 + Math.sin(time * 0.6) * 0.04; if (moving && time - lastCue > 1.9) { ripple(0, GATE_Z + 1.2); lastCue = time; } }
+      ocean.uniforms.uMirrorOn.value = gate.visible && above ? 1 : 0;
+      if (gate.visible && above) reflect(world);
     }
     renderer.render(scene, camera);
   }
@@ -193,6 +217,8 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
     size.width = canvas.clientWidth || 1; size.height = canvas.clientHeight || 1;
     renderer.setPixelRatio(ratio);
     renderer.setSize(size.width, size.height, false);
+    renderer.getDrawingBufferSize(ocean.uniforms.uScreen.value);
+    world?.mirror.setSize(Math.ceil(ocean.uniforms.uScreen.value.x / 2), Math.ceil(ocean.uniforms.uScreen.value.y / 2));
     camera.aspect = size.width / size.height;
     // Keep the horizon as wide on a phone as the subject needs.
     camera.fov = camera.aspect < 0.8 ? 82 : 75;
@@ -219,11 +245,11 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
     if (!moving) return;
     pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
     // Touch the sea and it answers.
-    if (camera.position.y < 0.1 || e.timeStamp - lastPoint < 130) return;
+    if (camera.position.y < 0.1 || e.timeStamp - lastPoint < 110) return;
     const box = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), camera);
-    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.1), lookAt);
-    if (hit && hit.distanceTo(camera.position) < 11) { ripple(hit.x, hit.z); lastPoint = e.timeStamp; }
+    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitAt);
+    if (hit && hit.distanceTo(camera.position) < 11) { ocean.touch(hit.x, hit.z); lastPoint = e.timeStamp; }
   };
   const onCue = (e: Event) => {
     const { id, pattern } = (e as CustomEvent<{ id: string; pattern: number[] }>).detail;
@@ -247,6 +273,7 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
       removeEventListener('pointermove', onPointer); removeEventListener('aquaecho-cue', onCue); document.removeEventListener('visibilitychange', wake);
       scene.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Points) { o.geometry.dispose(); for (const m of [o.material].flat() as THREE.Material[]) m.dispose(); } });
       scene.environment?.dispose();
+      world?.mirror.dispose();
       renderer.dispose();
     },
   };

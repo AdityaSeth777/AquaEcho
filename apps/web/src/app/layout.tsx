@@ -21,7 +21,7 @@ export const viewport: Viewport = { themeColor: palette.dark.ground };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head><style dangerouslySetInnerHTML={{ __html: cssVariables }} /></head>
       <body><a className="skip" href="#main">Skip to content</a>{children}</body>
     </html>
