@@ -151,7 +151,7 @@ export function createDeep(canvas: HTMLCanvasElement, options: { still: boolean;
     if (!wide) camera.position.lerp(lookAt, -0.4 * aside); // A tall screen is narrow, so step back.
     // Beside the words on a wide screen, above them on a tall one.
     camera.setViewOffset(w, h, wide ? -w * 0.2 * aside : 0, h * (wide ? lift : lift * 1.3 + 0.2 * aside), w, h);
-    const above = camera.position.y > 0.02;
+    const above = camera.position.y > 0.02 && (p < 2 || p > 3.86); // The lengths float in the dark, away from the sea.
     ocean.root.visible = above;
     ocean.uniforms.uEcho.value.set(0, p > 3 ? GATE_Z : -1.5, 1);
     sea.position.z = Math.round((camera.position.z - 5) / 0.5) * 0.5;

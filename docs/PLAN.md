@@ -1,6 +1,6 @@
 # AquaEcho rebuild plan
 
-Status: draft for approval. Written 2026-12-25. Nothing in this plan has been built yet.
+Written 2026-12-25 and approved. This is the plan as agreed, kept for its reasons and risks. For what has been built, see the [README](../README.md#project-status).
 
 ## 1. What we are building
 
