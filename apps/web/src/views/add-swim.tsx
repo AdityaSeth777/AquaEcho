@@ -1,10 +1,10 @@
 'use client';
+import { localDate } from '@aquaecho/client';
 import type { SessionInput, Stroke } from '@aquaecho/schema';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useProfile } from '@/lib/data';
 import { firebase } from '@/lib/firebase';
-import { localDate } from '@/lib/today';
 import { Button, Choice, ErrorText, Field, Form, PoolPicker, useAction } from '@/ui';
 
 const STROKES = [['freestyle', 'Freestyle'], ['backstroke', 'Backstroke'], ['breaststroke', 'Breaststroke'], ['butterfly', 'Butterfly'], ['mixed', 'Mixed']] as const;

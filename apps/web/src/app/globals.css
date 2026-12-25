@@ -102,6 +102,7 @@ input:not([type=radio], [type=checkbox]) { width: 100%; min-height: 3.2rem; padd
 .swims a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 2rem; padding: 1rem .25rem; text-decoration: none; font-size: 1.1rem; }
 .swims a:hover { background: var(--signal); color: var(--onSignal); }
 .floor { overflow-x: auto; background: var(--signal); color: #000; padding: 1rem 0; }
+.floor path { vector-effect: non-scaling-stroke; stroke-width: 14; }
 .floor svg { display: block; width: 100%; height: 8rem; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }

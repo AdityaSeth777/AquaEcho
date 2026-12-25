@@ -1,5 +1,5 @@
 'use client';
-import { FirebaseError } from 'firebase/app';
+import { explainSignIn } from '@aquaecho/client';
 import {
   GoogleAuthProvider, OAuthProvider, createUserWithEmailAndPassword, sendPasswordResetEmail,
   signInWithEmailAndPassword, signInWithPopup, type AuthProvider,
@@ -10,25 +10,6 @@ import { useEffect, useState } from 'react';
 import { firebase, isConfigured } from '@/lib/firebase';
 import { Button, ErrorText, Field, Form, useAction } from '@/ui';
 
-const WORDS: Record<string, string> = {
-  'auth/invalid-credential': 'That email and password do not match. Check both and try again.',
-  'auth/email-already-in-use': 'That email already has an account. Sign in instead.',
-  'auth/weak-password': 'Use at least 8 characters for your password.',
-  'auth/network-request-failed': 'You appear to be offline. Check your connection and try again.',
-  'auth/too-many-requests': 'Too many attempts. Wait a few minutes, or reset your password.',
-  'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.',
-};
-const explain = async (fn: () => Promise<unknown>) => {
-  try { await fn(); } catch (e) {
-    if (e instanceof FirebaseError) {
-      if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return false;
-      throw new Error(WORDS[e.code] ?? 'Sign-in did not work. Try again.');
-    }
-    throw e;
-  }
-  return true;
-};
-
 export function SignIn() {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
@@ -37,7 +18,7 @@ export function SignIn() {
   const [password, setPassword] = useState('');
   const [notice, setNotice] = useState('');
   const { busy, error, run } = useAction();
-  const enter = (fn: () => Promise<unknown>) => run(async () => { if (await explain(fn)) router.push('/app/'); });
+  const enter = (fn: () => Promise<unknown>) => run(async () => { if (await explainSignIn(fn)) router.push('/app/'); });
   const provider = (p: AuthProvider) => enter(() => signInWithPopup(firebase().auth, p));
 
   return (
@@ -63,7 +44,7 @@ export function SignIn() {
             <Button quiet onClick={() => provider(new GoogleAuthProvider())}>Continue with Google</Button>
             {!creating && <Button quiet onClick={() => run(async () => {
               if (!email) throw new Error('Enter your email above first.');
-              await explain(() => sendPasswordResetEmail(firebase().auth, email));
+              await explainSignIn(() => sendPasswordResetEmail(firebase().auth, email));
               setNotice('If that email has an account, a reset link is on its way.');
             })}>Reset password</Button>}
           </div>

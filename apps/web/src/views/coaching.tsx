@@ -1,23 +1,19 @@
 'use client';
-import { linkId, type CoachLink, type Goal, type PeriodStats } from '@aquaecho/schema';
-import { where } from 'firebase/firestore';
+import { currentPeriods } from '@aquaecho/client';
+import { linkId, type CoachLink } from '@aquaecho/schema';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { useCollection, useDocument, useProfile } from '@/lib/data';
+import { useGoals, useLinks, useProfile, useStats, useSwims } from '@/lib/data';
 import { firebase } from '@/lib/firebase';
-import { currentPeriods } from '@/lib/today';
 import { Button, Confirm, ErrorText, Field, Form, Loaded, useAction } from '@/ui';
 import { SwimList, Totals } from '@/ui/swims';
 import { GoalList } from './goals';
-import { useSwims } from './overview';
-
-const active = (links: CoachLink[]) => links.filter((l) => l.status === 'active');
 
 export function Coaching() {
   const { uid } = useProfile();
-  const coaches = useCollection<CoachLink>('links', `s${uid}`, () => [where('swimmerUid', '==', uid)]);
-  const swimmers = useCollection<CoachLink>('links', `c${uid}`, () => [where('coachUid', '==', uid)]);
+  const coaches = useLinks(uid, 'swimmer');
+  const swimmers = useLinks(uid, 'coach');
   const [code, setCode] = useState<string | null>(null);
   const [entered, setEntered] = useState('');
   const invite = useAction();
@@ -27,8 +23,8 @@ export function Coaching() {
       <h1>Coaching</h1>
       <section className="stack">
         <h2>Your coaches</h2>
-        <Loaded value={coaches}>{(l) => (active(l).length ? (
-          <ul className="plain">{active(l).map((c) => (
+        <Loaded value={coaches}>{(l) => (l.length ? (
+          <ul className="plain">{l.map((c) => (
             <li key={c.id} className="section-head"><h3>{c.coachName}</h3>
               <Confirm trigger={`Remove ${c.coachName}`} title={`Remove ${c.coachName}?`} body="They will lose access to your swims immediately." action="Remove coach" onConfirm={() => firebase().api.endLink(c.id)} />
             </li>
@@ -40,8 +36,8 @@ export function Coaching() {
       </section>
       <section className="stack">
         <h2>Swimmers you coach</h2>
-        <Loaded value={swimmers}>{(l) => (active(l).length ? (
-          <ul className="swims">{active(l).map((s) => <li key={s.id}><Link href={`/app/swimmer/?id=${s.swimmerUid}`}><strong>{s.swimmerName}</strong></Link></li>)}</ul>
+        <Loaded value={swimmers}>{(l) => (l.length ? (
+          <ul className="swims">{l.map((s) => <li key={s.id}><Link href={`/app/swimmer/?id=${s.swimmerUid}`}><strong>{s.swimmerName}</strong></Link></li>)}</ul>
         ) : <p>No swimmers yet. Ask a swimmer for their coach code.</p>)}</Loaded>
         <Form onSubmit={() => accept.run(async () => { await firebase().api.acceptInvite(entered.replace(/\s/g, '').toUpperCase()); setEntered(''); })}>
           <Field label="Coach code" hint="8 letters and numbers" required autoComplete="off" autoCapitalize="characters" spellCheck={false} value={entered} onChange={(e) => setEntered(e.target.value)} />
@@ -56,9 +52,9 @@ export function Coaching() {
 export function Swimmer() {
   const me = useProfile();
   const id = useSearchParams().get('id');
-  const link = useCollection<CoachLink>('links', `c${me.uid}`, () => [where('coachUid', '==', me.uid)]);
+  const link = useLinks(me.uid, 'coach');
   return <Loaded value={link}>{(all) => {
-    const l = active(all).find((x) => id && x.id === linkId(id, me.uid));
+    const l = all.find((x) => id && x.id === linkId(id, me.uid));
     return l ? <SwimmerDetail link={l} /> : <><h1>Swimmer not found</h1><p>They may have removed your access. <Link href="/app/coach/">Go to coaching</Link>.</p></>;
   }}</Loaded>;
 }
@@ -66,8 +62,8 @@ export function Swimmer() {
 function SwimmerDetail({ link }: { link: CoachLink }) {
   const { units } = useProfile();
   const uid = link.swimmerUid;
-  const stats = useDocument<PeriodStats>(`users/${uid}/stats/${currentPeriods().week}`);
-  const goals = useCollection<Goal>(`users/${uid}/goals`, 'all', () => []);
+  const stats = useStats(uid, currentPeriods().week);
+  const goals = useGoals(uid);
   const swims = useSwims(uid, 20);
   return (
     <>

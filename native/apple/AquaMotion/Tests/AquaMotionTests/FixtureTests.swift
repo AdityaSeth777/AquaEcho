@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AquaMotion
 
-struct Expected: Decodable { var durations: [Double]; var rests: [Double]?; var veers: [[Direction]?]; var cues: [String] }
+struct Expected: Decodable { var durations: [Double]; var rests: [Double]?; var strokes: [Int]?; var veers: [[Direction]?]; var cues: [String] }
 
 let fixtures = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../../../fixtures").standardized
 let names = try! FileManager.default.contentsOfDirectory(atPath: fixtures.path).filter { $0.hasSuffix(".csv") }.map { String($0.dropLast(4)) }.sorted()
@@ -22,6 +22,7 @@ let names = try! FileManager.default.contentsOfDirectory(atPath: fixtures.path).
     #expect(got.count == want.durations.count)
     for (g, w) in zip(got, want.durations) { #expect(abs(g.durationS - w) < 2.5, "\(g.durationS) vs \(w)") }
     for (g, w) in zip(got, want.rests ?? []) { #expect(abs(g.restAfterS - w) < 2.5, "\(g.restAfterS) vs \(w)") }
+    for (g, w) in zip(got, want.strokes ?? []) { #expect(abs((g.strokes ?? 0) - w) <= 2, "\(g.strokes ?? 0) strokes vs \(w)") }
     #expect(got.map { $0.veers?.map(\.direction) } == want.veers)
     // Repeats while still off course are expected; what matters is the order of distinct cues.
     var distinct: [String] = []

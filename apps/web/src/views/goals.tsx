@@ -1,10 +1,10 @@
 'use client';
 import { ACHIEVEMENTS, formatDistance, formatDuration, goalProgress } from '@aquaecho/core';
+import { currentPeriods } from '@aquaecho/client';
 import { YARD_IN_METRES, type Achievement, type AchievementId, type Goal, type GoalInput, type PeriodStats, type Units } from '@aquaecho/schema';
 import { useId, useState } from 'react';
-import { useCollection, useDocument, useProfile } from '@/lib/data';
+import { useDocument, useGoals, useProfile, useStats } from '@/lib/data';
 import { firebase } from '@/lib/firebase';
-import { currentPeriods } from '@/lib/today';
 import { Button, Choice, ErrorText, Field, Form, Loaded, useAction } from '@/ui';
 
 const show = (metric: GoalInput['metric'], v: number, units: Units) =>
@@ -14,8 +14,8 @@ export function GoalList({ goals, uid, units, editable }: { goals: Goal[]; uid?:
   const me = useProfile();
   const owner = uid ?? me.uid;
   const periods = currentPeriods();
-  const week = useDocument<PeriodStats>(`users/${owner}/stats/${periods.week}`);
-  const month = useDocument<PeriodStats>(`users/${owner}/stats/${periods.month}`);
+  const week = useStats(owner, periods.week);
+  const month = useStats(owner, periods.month);
   const { error, run } = useAction();
   return (
     <>
@@ -48,7 +48,7 @@ function GoalRow({ goal, stats, units, onRemove }: { goal: Goal; stats: PeriodSt
 
 export function Goals() {
   const { uid, units } = useProfile();
-  const goals = useCollection<Goal>(`users/${uid}/goals`, 'all', () => []);
+  const goals = useGoals(uid);
   const earned = useDocument<{ items: Partial<Record<AchievementId, Achievement>> }>(`users/${uid}/meta/achievements`);
   const [metric, setMetric] = useState<GoalInput['metric']>('distanceM');
   const [period, setPeriod] = useState<GoalInput['period']>('week');

@@ -68,7 +68,8 @@ public struct SwimDetector {
     private var accelMean = 0.0
     private var strokeHigh = false
     private var lastStrokeT = -Double.infinity
-    private var strokes = 0
+    /// Times, not a count: a turn is confirmed late, and strokes since then belong to the next length.
+    private var strokeTimes: [Double] = []
 
     public private(set) var lengths: [SwimLength] = []
 
@@ -176,7 +177,7 @@ public struct SwimDetector {
     private mutating func countStrokes(_ s: MotionSample) {
         accelMean += (s.accel - accelMean) * 0.02
         if s.accel > accelMean + 0.12, !strokeHigh, s.t - lastStrokeT > 0.6 {
-            strokeHigh = true; lastStrokeT = s.t; strokes += 1
+            strokeHigh = true; lastStrokeT = s.t; strokeTimes.append(s.t)
         } else if s.accel < accelMean { strokeHigh = false }
     }
 
@@ -192,10 +193,12 @@ public struct SwimDetector {
     }
 
     private mutating func closeLength(end: Double, restAfter: Double) {
+        let strokes = strokeTimes.filter { $0 <= end }.count
+        strokeTimes.removeAll { $0 <= end + restAfter }
         lengths.append(SwimLength(durationS: end - lengthStart, restAfterS: restAfter,
                                   strokes: strokes > 0 ? strokes : nil, veers: trusted && reference != nil ? veers : nil))
         reference = nil; trusted = true; turnSince = nil; lowAgreementSince = nil
-        veering = nil; veerSince = nil; recoverSince = nil; veers = []; rest = nil; strokes = 0
+        veering = nil; veerSince = nil; recoverSince = nil; veers = []; rest = nil
     }
 
     private func degrees(_ a: Double) -> Double { atan2(sin(a), cos(a)) * 180 / .pi }

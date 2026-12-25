@@ -34,7 +34,7 @@ function swim(name, { legs, wobbleDeg = 8, strokeS = 1.25, driftDegPerMin = 2, e
 
 const L = (s, o = {}) => ({ s, ...o });
 const ok = (n) => Array(n).fill([]);
-swim('straight', { legs: [L(25), L(26), L(25), L(27)], expect: { durations: [25, 26, 25, 27], veers: ok(4), cues: [] } });
+swim('straight', { legs: [L(25), L(26), L(25), L(27)], expect: { durations: [25, 26, 25, 27], strokes: [20, 21, 20, 22], veers: ok(4), cues: [] } });
 swim('veers', {
   legs: [L(25), L(25, { veer: { from: 12, to: 18, deg: 28 } }), L(25, { veer: { from: 10, to: 17, deg: -26 } }), L(25)],
   expect: { durations: [25, 25, 25, 25], veers: [[], ['left'], ['right'], []], cues: ['veer-left', 'on-course', 'veer-right', 'on-course'] },
@@ -44,4 +44,4 @@ swim('rest-at-wall', { legs: [L(25), L(25, { restS: 20 }), L(25)], expect: { dur
 swim('stop-mid-length', { legs: [L(40, { pause: { from: 12, to: 20 } }), L(25)], expect: { durations: [40, 25], rests: [0, 0], veers: ok(2), cues: [] } });
 swim('sensor-gap', { legs: [L(25), L(25, { gap: { from: 12, to: 14 } }), L(25)], expect: { durations: [25, 25, 25], veers: [[], null, []], cues: ['paused'] } });
 swim('lost-heading', { legs: [L(25), L(28, { chaos: { from: 12, to: 18 } }), L(25)], expect: { durations: [25, 28, 25], veers: [[], null, []], cues: ['paused'] } });
-swim('big-arm-swing', { wobbleDeg: 40, legs: [L(25), L(25), L(25)], expect: { durations: [25, 25, 25], veers: ok(3), cues: [] } });
+swim('big-arm-swing', { wobbleDeg: 40, legs: [L(25), L(25), L(25)], expect: { durations: [25, 25, 25], strokes: [20, 20, 20], veers: ok(3), cues: [] } });

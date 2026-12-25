@@ -1,24 +1,19 @@
 'use client';
-import type { Goal, PeriodStats, Session } from '@aquaecho/schema';
-import { limit, orderBy } from 'firebase/firestore';
+import { currentPeriods } from '@aquaecho/client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useCollection, useDocument, useProfile } from '@/lib/data';
-import { currentPeriods } from '@/lib/today';
+import { useGoals, useProfile, useStats, useSwims } from '@/lib/data';
 import { Button, Loaded } from '@/ui';
 import { SwimList, Totals } from '@/ui/swims';
 import { GoalList } from './goals';
-
-export const useSwims = (uid: string | null, n: number) =>
-  useCollection<Session>(uid && `users/${uid}/sessions`, String(n), () => [orderBy('startedAt', 'desc'), limit(n)]);
 
 const AddLink = () => <Link className="button" href="/app/add/">Add a swim</Link>;
 
 export function Overview() {
   const { uid, units } = useProfile();
   const { week } = currentPeriods();
-  const stats = useDocument<PeriodStats>(`users/${uid}/stats/${week}`);
-  const goals = useCollection<Goal>(`users/${uid}/goals`, 'all', () => []);
+  const stats = useStats(uid, week);
+  const goals = useGoals(uid);
   const swims = useSwims(uid, 5);
   return (
     <>
@@ -37,7 +32,7 @@ const PAGE = 20;
 export function Swims() {
   const { uid, units } = useProfile();
   const [count, setCount] = useState(PAGE);
-  const all = useDocument<PeriodStats>(`users/${uid}/stats/all`);
+  const all = useStats(uid, 'all');
   const swims = useSwims(uid, count);
   return (
     <>
