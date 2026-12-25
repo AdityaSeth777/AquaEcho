@@ -1,0 +1,2 @@
+<!-- The phone app looks for this name to find a watch with AquaEcho on it. -->
+<resources><string-array name="android_wear_capabilities" translatable="false"><item>aquaecho_watch</item></string-array></resources>

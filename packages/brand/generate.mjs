@@ -47,9 +47,9 @@ const tile = (share, bg = YELLOW, fg = '#000') => svg(1024, 1024, (bg ? rect(102
 
 // README and general use
 const lockup = (text) => svg(620, 140, rect(140, 140, YELLOW, 30) + mark(27.5, 26, 88 * 0.985, '#000') + words('AquaEcho', 168, 101, 94, text), ' role="img" aria-label="AquaEcho"');
-await save('packages/brand/out/logo-light.svg', lockup('#000'));
-await save('packages/brand/out/logo-dark.svg', lockup('#fff'));
-await save('packages/brand/out/mark.svg', svg(vw, vh, mark(0, 0, vh, '#000'), ' role="img" aria-label="AquaEcho"'));
+await save('packages/brand/logo/logo-light.svg', lockup('#000'));
+await save('packages/brand/logo/logo-dark.svg', lockup('#fff'));
+await save('packages/brand/logo/mark.svg', svg(vw, vh, mark(0, 0, vh, '#000'), ' role="img" aria-label="AquaEcho"'));
 
 // Favicon: the same mark redrawn on a 16 pixel grid, so edges stay sharp in a browser tab.
 const favicon = svg(16, 16, `${rect(16, 16, YELLOW, 3)}<g fill="none" stroke="#000"><path stroke-width="2" d="M6 14V8a2 2 0 0 1 4 0V14M6 10H10"/><path d="M2.5 14V7.5a5.5 5.5 0 0 1 11 0V14"/></g>`);
@@ -88,4 +88,14 @@ await save('apps/mobile/assets/favicon.png', await sharp(Buffer.from(favicon), {
 for (const [suffix, k] of [['', 1], ['@2x', 2], ['@3x', 3]]) {
   await save(`apps/mobile/assets/mark${suffix}.png`, await png(svg(vw, vh, mark(0, 0, vh, '#000')), 48 * k).toBuffer());
 }
+// Android draws notification icons as a white shape, whatever colours the file has.
+await save('apps/mobile/assets/notification.png', await png(tile(0.8, null, '#fff'), 96).toBuffer());
+await save('native/wear/src/main/res/mipmap-xxxhdpi/ic_launcher.png', await png(svg(1024, 1024, `<circle cx="512" cy="512" r="512" fill="${YELLOW}"/>${centred(1024, 0.52, '#000')}`), 192).toBuffer());
+const px = 24 / vh * 0.84;
+await save('native/wear/src/main/res/drawable/ic_mark.xml', `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <group android:scaleX="${px.toFixed(5)}" android:scaleY="${px.toFixed(5)}" android:translateX="${(12 - (vx + vw / 2) * px).toFixed(3)}" android:translateY="${(12 - (vy + vh / 2) * px).toFixed(3)}">
+${logo.strokes.map((s) => `    <path android:pathData="${s.d}" android:strokeWidth="${s.width}" android:strokeColor="#FFFFFFFF" />`).join('\n')}
+  </group>
+</vector>
+`);
 await save('apps/mobile/assets/splash.png', await png(svg(vw, vh, mark(0, 0, vh, '#000')), 600).toBuffer());
