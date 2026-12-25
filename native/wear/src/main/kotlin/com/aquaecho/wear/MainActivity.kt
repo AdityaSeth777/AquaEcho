@@ -52,6 +52,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SwipeToDismissBox
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import com.aquaecho.motion.ApiException
 import com.aquaecho.motion.Cue
@@ -129,6 +130,7 @@ private enum class Page { HOME, SAFETY, POOL, PRACTISE, ACCOUNT, CODE }
     if (!ui.cues.vibration) item { Body("Vibration is off in your settings, so this watch gives no vibration cues.", weight = FontWeight.Bold) }
     item { Other("Pool: ${ui.pool.name}") { go(Page.POOL) } }
     item { Other("Practise the cues") { go(Page.PRACTISE) } }
+    item { SwitchButton(ui.record, model::setRecord, Modifier.fillMaxWidth(), secondaryLabel = { Text("Sent to your phone only") }) { Text("Record motion for testing") } }
     item { Other("Your account") { go(Page.ACCOUNT) } }
     if (ui.waiting > 0) item { Body("${ui.waiting} ${if (ui.waiting == 1) "swim" else "swims"} waiting to upload") }
 }

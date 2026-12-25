@@ -1,5 +1,6 @@
 import { distanceMetres } from '@aquaecho/core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { guide } from '../../modules/aqua-guide';
@@ -113,6 +114,37 @@ export function ConnectWatch() {
       })} />
       {error && <ErrorText>{error}</ErrorText>}
       {notice ? <Notice>{notice}</Notice> : null}
+    </Stack>
+  );
+}
+
+/** Motion data the swimmer chose to record on their watch, waiting to be shared or deleted. Hidden when there is none. */
+export function WatchRecordings() {
+  const [files, setFiles] = useState<string[]>([]);
+  const { error, run } = useAction();
+  const load = async () => setFiles(await guide.watchRecordings());
+  useEffect(() => {
+    void load();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void load(); });
+    return () => sub.remove();
+  }, []);
+  if (!files.length) return null;
+  return (
+    <Stack>
+      <Heading>Motion recordings from your watch</Heading>
+      <Text>These are only on this phone. Sharing one helps us test guidance.</Text>
+      {files.map((uri) => {
+        const at = new Date(Number(/swim-(\d+)/.exec(uri)?.[1]) * 1000);
+        const name = Number.isNaN(at.getTime()) ? 'Recording' : at.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        return (
+          <Stack key={uri}>
+            <Text weight="bold">{name}</Text>
+            <Button quiet title="Share" aria-label={`Share recording, ${name}`} onPress={() => run(() => Sharing.shareAsync(uri, { mimeType: 'text/csv' }))} />
+            <Button quiet title="Delete" aria-label={`Delete recording, ${name}`} onPress={() => run(async () => { await guide.deleteWatchRecording(uri); await load(); })} />
+          </Stack>
+        );
+      })}
+      {error && <ErrorText>{error}</ErrorText>}
     </Stack>
   );
 }

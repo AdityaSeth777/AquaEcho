@@ -1,4 +1,4 @@
-import { CreateProfile, DEFAULT_CUES, UpdateProfile, type Profile } from '@aquaecho/schema';
+import { CreateProfile, DEFAULT_CUES, DeleteAccount, UpdateProfile, type Profile } from '@aquaecho/schema';
 import { Hono } from 'hono';
 import { audit, purgeUser } from '../account';
 import type { AppEnv } from '../env';
@@ -75,6 +75,8 @@ export const me = new Hono<AppEnv>()
       throw new ApiFailure('forbidden', 'For your safety, sign in again before deleting your account.');
     }
     if (c.var.subject !== user.uid) throw new ApiFailure('invalid', 'Remove a child from their own page.');
+    const { appleCode } = (await c.req.text()) ? await parse(c, DeleteAccount) : {};
+    const appleRevoked = appleCode ? await services.revokeApple(appleCode) : undefined;
     const now = services.now().toISOString();
     await services.store.transaction(async (tx) => {
       tx.set(`deletions/${user.uid}`, { uid: user.uid, requestedAt: now });
@@ -82,5 +84,5 @@ export const me = new Hono<AppEnv>()
     });
     // Whatever does not fit in this request is finished by the hourly job.
     const done = await purgeUser(services, user.uid);
-    return c.json({ done }, done ? 200 : 202);
+    return c.json({ done, appleRevoked }, done ? 200 : 202);
   });

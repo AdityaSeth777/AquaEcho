@@ -27,6 +27,7 @@ export function harness(envPatch: Partial<Env> = {}, store: Store = new MemorySt
       const stale = t.startsWith('stale:');
       return { uid: t.replace('stale:', ''), authTime: NOW.getTime() / 1000 - (stale ? 9999 : 10) };
     },
+    revokeApple: async () => true,
     deleteAuthUser: async (uid) => void deletedAuth.push(uid),
   };
   const env: Env = {

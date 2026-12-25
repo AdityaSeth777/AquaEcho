@@ -9,6 +9,10 @@ export type Env = {
   AI_MODEL: string;
   FIREBASE_CLIENT_EMAIL?: string;
   FIREBASE_PRIVATE_KEY?: string;
+  APPLE_CLIENT_ID?: string;
+  APPLE_TEAM_ID?: string;
+  APPLE_KEY_ID?: string;
+  APPLE_PRIVATE_KEY?: string;
   FIRESTORE_EMULATOR_HOST?: string;
   FIREBASE_AUTH_EMULATOR_HOST?: string;
   AI?: { run(model: string, input: unknown): Promise<unknown> };
@@ -23,6 +27,8 @@ export type Services = {
   store: Store;
   verifyToken(token: string): Promise<User>;
   deleteAuthUser(uid: string): Promise<void>;
+  /** False when Apple could not be told. */
+  revokeApple(code: string): Promise<boolean>;
   now(): Date;
 };
 

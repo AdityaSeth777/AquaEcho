@@ -1,6 +1,27 @@
 {
   "name": "aquaecho",
   "private": true,
+  "description": "Guidance for blind and low-vision swimmers: website, phone and watch apps, and API",
+  "license": "MIT",
+  "author": "Aditya Seth (https://github.com/AdityaSeth777)",
+  "keywords": [
+    "accessibility",
+    "assistive-technology",
+    "blind",
+    "low-vision",
+    "swimming",
+    "haptics",
+    "wearables",
+    "watchos",
+    "wear-os",
+    "expo",
+    "react-native",
+    "nextjs",
+    "swiftui",
+    "kotlin",
+    "cloudflare-workers",
+    "firestore"
+  ],
   "packageManager": "pnpm@10.33.2",
   "engines": {
     "node": ">=22"

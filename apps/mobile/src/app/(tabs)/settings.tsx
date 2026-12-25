@@ -1,10 +1,11 @@
 import type { Units } from '@aquaecho/schema';
 import { signOut } from 'firebase/auth';
-import { leaveGoogle } from '@/lib/providers';
+import { confirmApple, leaveGoogle } from '@/lib/providers';
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { perSwimmer, services, useApi, useProfile, useQueued } from '@/lib/data';
 import { Children, ForChild, Watches } from '@/lib/family';
-import { ConnectWatch, HealthSettings, ReminderSettings } from '@/lib/phone';
+import { ConnectWatch, HealthSettings, ReminderSettings, WatchRecordings } from '@/lib/phone';
 import { Button, Check, Choice, ErrorText, Field, Heading, Notice, PoolPicker, Screen, Stack, Text, Title, confirm, useAction } from '@/lib/ui';
 
 export default perSwimmer(Settings);
@@ -22,6 +23,14 @@ function Settings() {
   const account = useAction();
   const adult = profile.ageBand === 'adult';
   const leave = async () => { await leaveGoogle().catch(() => undefined); await signOut(services().auth); };
+  const erase = async () => {
+    const { auth, api: own } = services();
+    const apple = await confirmApple(auth.currentUser!);
+    if (!apple) return;
+    const { appleRevoked } = await own.deleteAccount(apple.code);
+    await leave();
+    if (appleRevoked === false) Alert.alert('Account deleted', 'Apple could not be reached. To end its link with AquaEcho, open iPhone Settings, your name, Sign in with Apple.');
+  };
   return (
     <Screen>
       <Title>Settings</Title>
@@ -58,6 +67,7 @@ function Settings() {
       <Children />
       <ReminderSettings />
       <HealthSettings />
+      <WatchRecordings />
       <Stack>
         <Heading>Account</Heading>
         <Text>To download your data, use Settings on the AquaEcho website.</Text>
@@ -65,7 +75,7 @@ function Settings() {
           ? confirm('Sign out?', `${waiting} ${waiting === 1 ? 'swim has' : 'swims have'} not uploaded. They stay on this phone and upload when you sign in again.`, 'Sign out', () => void leave())
           : void leave())} />
         <Button quiet title="Delete account" busy={account.busy} onPress={() => confirm('Delete your account?', 'Your profile, swims, goals and coach links will be permanently deleted, along with any children you added.', 'Delete account',
-          () => void account.run(async () => { await services().api.deleteAccount(); await leave(); }))} />
+          () => void account.run(erase))} />
         {account.error && <ErrorText>{account.error}</ErrorText>}
       </Stack>
       </>}

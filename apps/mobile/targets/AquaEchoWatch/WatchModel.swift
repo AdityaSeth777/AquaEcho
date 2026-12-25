@@ -11,6 +11,8 @@ import WatchKit
   private(set) var lastCue: Cue?
   private(set) var waiting = 0
   private(set) var notice: String?
+  /// For testing guidance. Off unless the swimmer turns it on.
+  var record = UserDefaults.standard.bool(forKey: "record") { didSet { UserDefaults.standard.set(record, forKey: "record") } }
   var pool = PoolSize(length: 25, units: "metres")
 
   static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
@@ -122,7 +124,7 @@ import WatchKit
 
   private func startSensors(_ swim: (id: UUID, uid: String?, pool: PoolSize), _ cues: CueSettings) throws {
     let (sensors, queue) = (sensors, queue)
-    try sensors.start(cues: cues, record: false, onCues: { [weak self] list in
+    try sensors.start(cues: cues, record: record, onCues: { [weak self] list in
       // Two cues at once would blur into one rhythm. The last is the most recent.
       guard let cue = list.last else { return }
       Task { @MainActor in
@@ -145,7 +147,7 @@ import WatchKit
   func finish(because reason: String? = nil) async {
     guard phase == .swimming, let swim = current else { return }
     phase = .saving
-    let result = await sensors.finish(pool: swim.pool, appVersion: Self.version).swim
+    let (result, recording) = await sensors.finish(pool: swim.pool, appVersion: Self.version)
     var message = "No whole length was counted, so there is nothing to save."
     if let result {
       do {
@@ -153,6 +155,7 @@ import WatchKit
         message = "\(result.lengths.count) \(result.lengths.count == 1 ? "length" : "lengths") saved."
       } catch { message = "This swim could not be saved. The watch may be out of space." }
     }
+    if let recording { do { try phone?.send(recording: recording) } catch { message += " The motion recording could not be kept." } }
     do { try await workout.close(save: result != nil) } catch { message += " It could not be added to Apple Health." }
     phase = .done([reason, message].compactMap { $0 }.joined(separator: " "))
     announce(message)

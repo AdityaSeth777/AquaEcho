@@ -50,6 +50,7 @@ struct HomeView: View {
         if !model.cues.vibration { Text("Vibration is off in your settings, so this watch gives no cues.").fontWeight(.bold) }
         NavigationLink("Pool: \(model.pool.name)") { PoolView() }
         NavigationLink("Practise the cues") { PractiseView() }
+        Toggle("Record motion for testing", isOn: Bindable(model).record).accessibilityHint("Sends the recording to your iPhone only")
         NavigationLink("Your account") { AccountView() }
         if model.waiting > 0 { Text("\(model.waiting) \(model.waiting == 1 ? "swim" : "swims") waiting to upload") }
       }

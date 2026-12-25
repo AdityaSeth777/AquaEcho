@@ -15,5 +15,12 @@
         <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
       </intent-filter>
     </activity-alias>
+    <!-- Only Google Play services can reach this, and only for an app with the same id and signature. -->
+    <service android:name=".WatchRecordingReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+        <data android:scheme="wear" android:host="*" android:pathPrefix="/recording" />
+      </intent-filter>
+    </service>
   </application>
 </manifest>

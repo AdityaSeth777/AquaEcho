@@ -1,11 +1,24 @@
 'use client';
+import { explainSignIn } from '@aquaecho/client';
 import type { Units, UpdateProfile } from '@aquaecho/schema';
-import { signOut } from 'firebase/auth';
+import { OAuthProvider, reauthenticateWithPopup, revokeAccessToken, signOut } from 'firebase/auth';
 import { useState } from 'react';
 import { useApi, useProfile } from '@/lib/data';
 import { firebase } from '@/lib/firebase';
 import { Button, Check, Choice, Confirm, ErrorText, Field, Form, PoolPicker, useAction } from '@/ui';
 import { Children, Watches } from './family';
+
+/** Apple requires its sign-in link to be ended too. If Apple cannot be reached the account is still deleted. */
+async function deleteAccount() {
+  const { auth, api } = firebase();
+  if (auth.currentUser?.providerData.some((p) => p.providerId === 'apple.com')) {
+    const result = await reauthenticateWithPopup(auth.currentUser, new OAuthProvider('apple.com'));
+    const token = OAuthProvider.credentialFromResult(result)?.accessToken;
+    if (token) await revokeAccessToken(auth, token).catch(() => undefined);
+  }
+  await api.deleteAccount();
+  await signOut(auth);
+}
 
 async function downloadEverything(api: ReturnType<typeof useApi>) {
   const first = await api.exportPage();
@@ -72,7 +85,7 @@ export function Settings() {
           <Button quiet onClick={() => void signOut(firebase().auth)}>Sign out</Button>
           <Confirm trigger="Delete account" title="Delete your account?" action="Delete account"
             body="Your profile, swims, goals and coach links will be permanently deleted, along with any children you added. Download your data first if you want to keep it."
-            onConfirm={async () => { await firebase().api.deleteAccount(); await signOut(firebase().auth); }} /></>}
+            onConfirm={() => explainSignIn(deleteAccount)} /></>}
         </div>
         {exporting.error && <ErrorText>{exporting.error}</ErrorText>}
       </section>

@@ -2,9 +2,34 @@ import Foundation
 #if canImport(WatchConnectivity)
 import WatchConnectivity
 
-/// Hands a pairing token to this iPhone's own Apple Watch.
+/// Hands a pairing token to this iPhone's own Apple Watch, and receives motion recordings from it.
 final class WatchLink: NSObject, WCSessionDelegate {
   private var ready: CheckedContinuation<Void, Never>?
+
+  private static let folder = URL.documentsDirectory.appending(path: "watch-recordings")
+
+  /// Called at launch: files the watch sent while the app was closed arrive once this runs.
+  func listen() {
+    guard WCSession.isSupported() else { return }
+    WCSession.default.delegate = self
+    WCSession.default.activate()
+  }
+
+  func recordings() -> [String] {
+    ((try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? []).map(\.absoluteString).sorted()
+  }
+  func delete(recording uri: String) throws {
+    guard let name = URL(string: uri)?.lastPathComponent else { return }
+    try FileManager.default.removeItem(at: Self.folder.appending(path: name))
+  }
+
+  /// The system deletes its copy when this returns, so the file is moved straight away.
+  func session(_ session: WCSession, didReceive file: WCSessionFile) {
+    let to = Self.folder.appending(path: file.fileURL.lastPathComponent)
+    try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+    try? FileManager.default.removeItem(at: to)
+    try? FileManager.default.moveItem(at: file.fileURL, to: to)
+  }
 
   private func activate() async {
     let session = WCSession.default

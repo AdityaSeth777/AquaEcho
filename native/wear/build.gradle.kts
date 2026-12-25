@@ -6,7 +6,7 @@ buildscript { dependencies { classpath("org.jetbrains.kotlin:kotlin-gradle-plugi
 
 android {
     namespace = "com.aquaecho.wear"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         // The phone and watch can only talk when their id and signature are the same.
         applicationId = "com.aquaecho.app"
@@ -36,4 +36,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.wear:wear-ongoing:1.1.1")
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 }

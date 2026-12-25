@@ -160,6 +160,8 @@ export const DeviceKind = z.enum(['apple-watch', 'wear-os']);
 export type DeviceKind = z.infer<typeof DeviceKind>;
 export type Device = { id: string; uid: string; ownerUid: string; kind: DeviceKind; createdAt: string };
 export const DEVICE_TOKEN_PREFIX = 'aqd_';
+/** Sent by an iPhone when the account uses Sign in with Apple. */
+export const DeleteAccount = z.object({ appleCode: z.string().min(1).max(1000).optional() });
 export const StartPairing = z.object({ kind: DeviceKind });
 export const ClaimPairing = z.object({ code: z.string().max(16), secret: z.string().min(32).max(128) });
 

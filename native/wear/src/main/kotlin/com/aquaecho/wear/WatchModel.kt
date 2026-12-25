@@ -45,6 +45,8 @@ data class Ui(
     val lastCue: Cue? = null,
     val waiting: Int = 0,
     val notice: String? = null,
+    /** For testing guidance. Off unless the swimmer turns it on. */
+    val record: Boolean = false,
 ) {
     val swimmer get() = (account as? WatchAccount.State.Paired)?.swimmer
     val cues get() = swimmer?.cues ?: CueSettings()
@@ -74,6 +76,7 @@ class WatchModel(private val app: Application) {
     }
     private val sensors = SwimSensors(app, BodyAxis.FOREARM, "wear-os")
     private val player = CuePlayer(app)
+    private val recordings = Recordings(app)
     private var swim: Swim? = null
     private var countdown: Job? = null
 
@@ -82,7 +85,13 @@ class WatchModel(private val app: Application) {
         get() = prefs.getBoolean("understood", false)
         set(v) = prefs.edit { putBoolean("understood", v) }
 
+    fun setRecord(on: Boolean) {
+        prefs.edit { putBoolean("record", on) }
+        state.update { it.copy(record = on) }
+    }
+
     init {
+        state.update { it.copy(record = prefs.getBoolean("record", false)) }
         val recovered = try { queue.recoverDrafts() } catch (_: IOException) { 0 }
         if (recovered > 0) notify("Your last swim was cut off. The lengths counted before that are saved.")
         pairing?.let { show(it.state) }
@@ -109,7 +118,7 @@ class WatchModel(private val app: Application) {
         return true
     }
 
-    fun refresh() { scope.launch { sync() } }
+    fun refresh() { scope.launch { sync(); recordings.send() } }
 
     private suspend fun sync() {
         val account = pairing ?: return
@@ -160,7 +169,7 @@ class WatchModel(private val app: Application) {
                     if (left <= 3) player.tap(70)
                     delay(1_000)
                 }
-                startSensors(next)
+                startSensors(next, now.record)
                 state.update { it.copy(phase = Phase.Swimming) }
                 player.tap(400)
             } catch (e: Exception) {
@@ -172,7 +181,7 @@ class WatchModel(private val app: Application) {
         }
     }
 
-    private fun startSensors(s: Swim) = sensors.start(s.cues, record = false, onCues = { list ->
+    private fun startSensors(s: Swim, record: Boolean) = sensors.start(s.cues, record, onCues = { list ->
         // Two cues at once would blur into one rhythm. The last is the most recent.
         val cue = list.last()
         state.update { it.copy(lastCue = cue) }
@@ -190,7 +199,8 @@ class WatchModel(private val app: Application) {
         state.update { it.copy(phase = Phase.Saving) }
         scope.launch {
             val message = withContext(Dispatchers.IO) {
-                val result = sensors.finish(s.pool, VERSION).first
+                val (result, recording) = sensors.finish(s.pool, VERSION)
+                recording?.let { recordings.add(it) }
                 if (result == null) "No whole length was counted, so there is nothing to save."
                 else try {
                     queue.add(result, s.uid, s.id)
@@ -202,6 +212,7 @@ class WatchModel(private val app: Application) {
             stopService()
             state.update { it.copy(phase = Phase.Done(message)) }
             sync()
+            recordings.send()
         }
     }
 

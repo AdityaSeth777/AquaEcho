@@ -27,7 +27,7 @@ export default function Privacy() {
       <h2>Records we keep</h2>
       <p>We keep a record of when consent was given or withdrawn, when coaches were added or removed, and when accounts were deleted. It holds account IDs and times, with no names or swims. We also keep encrypted backups.</p>
       <h2>Taking or deleting your data</h2>
-      <p>You can download everything or delete your account from Settings. Our database and sign-in are run by Google Firebase, and our servers by Cloudflare.</p>
+      <p>You can download everything or delete your account from Settings. If you signed in with Apple, we also ask Apple to end that link. You can check it in your Apple account settings. Our database and sign-in are run by Google Firebase, and our servers by Cloudflare.</p>
     </article>
   );
 }

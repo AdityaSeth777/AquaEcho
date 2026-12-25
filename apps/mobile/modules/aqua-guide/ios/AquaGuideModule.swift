@@ -22,6 +22,9 @@ public final class AquaGuideModule: Module {
     Name("AquaGuide")
     Events("onProgress", "onCue", "onProblem")
 
+    OnCreate { self.watch.listen() }
+    OnDestroy { self.player.stop() }
+
     Function("isAvailable") { self.sensors.isAvailable }
 
     AsyncFunction("startSwim") { (o: CueOptions, record: Bool) in
@@ -53,6 +56,9 @@ public final class AquaGuideModule: Module {
 
     AsyncFunction("watchReachable") { () async -> Bool in await self.watch.isReachable() }
     AsyncFunction("sendWatchToken") { (token: String) async -> Bool in await self.watch.send(token: token) }
+
+    AsyncFunction("watchRecordings") { () -> [String] in self.watch.recordings() }
+    AsyncFunction("deleteWatchRecording") { (uri: String) in try self.watch.delete(recording: uri) }
 
     AsyncFunction("healthAvailable") { () -> Bool in self.health.isAvailable }
     AsyncFunction("healthAllowed") { () -> Bool in self.health.isAllowed }

@@ -31,6 +31,7 @@ class AquaGuideModule : Module() {
     private val sensors by lazy { SwimSensors(context, BodyAxis.LONG_SIDE, "android") }
     private val player by lazy { CuePlayer(context) }
     private val health by lazy { HealthWriter(context) }
+    private val recordings by lazy { WatchRecordings(context) }
     private val watch by lazy { WatchLink(context) }
 
     override fun definition() = ModuleDefinition {
@@ -64,6 +65,9 @@ class AquaGuideModule : Module() {
 
         AsyncFunction("watchReachable") Coroutine { -> watch.isReachable() }
         AsyncFunction("sendWatchToken") Coroutine { token: String -> watch.send(token) }
+
+        AsyncFunction("watchRecordings") { recordings.list() }
+        AsyncFunction("deleteWatchRecording") { uri: String -> recordings.delete(uri) }
 
         AsyncFunction("healthAvailable") { health.isAvailable }
         AsyncFunction("healthAllowed") Coroutine { -> health.isAllowed() }

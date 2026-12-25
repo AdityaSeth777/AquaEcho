@@ -10,12 +10,14 @@
   "ai": { "binding": "AI" },
   "triggers": { "crons": ["17 * * * *"] },
   // Public settings only. Secrets are set with `wrangler secret put`:
-  // FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY
+  // FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY, and for Sign in with Apple:
+  // APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY
   "vars": {
     "FIREBASE_PROJECT_ID": "demo-aquaecho",
     "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:8081",
     "MINORS_ENABLED": "false",
-    "AI_MODEL": ""
+    "AI_MODEL": "",
+    "APPLE_CLIENT_ID": "com.aquaecho.app"
   },
   // `pnpm dev` uses this: emulators only, and no AI binding, which would need a Cloudflare login.
   "env": {

@@ -24,6 +24,9 @@ export type Guide = {
   watchReachable(): Promise<boolean>;
   /** Resolves to false when the watch did not confirm it. */
   sendWatchToken(token: string): Promise<boolean>;
+  /** Files of motion data this phone has received from its own watch. */
+  watchRecordings(): Promise<string[]>;
+  deleteWatchRecording(uri: string): Promise<void>;
   healthAvailable(): Promise<boolean>;
   healthAllowed(): Promise<boolean>;
   requestHealth(): Promise<void>;

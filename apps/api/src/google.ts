@@ -1,4 +1,5 @@
 import { SignJWT, createRemoteJWKSet, decodeJwt, importPKCS8, jwtVerify, type JWTPayload } from 'jose';
+import { revokeApple } from './apple';
 import type { Env, Services, User } from './env';
 import { ApiFailure } from './errors';
 import { FirestoreStore } from './firestore';
@@ -52,6 +53,7 @@ export function googleServices(env: Env): Services {
   return {
     store: new FirestoreStore(project, token, emulated ? env.FIRESTORE_EMULATOR_HOST : undefined),
     now: () => new Date(),
+    revokeApple: (code) => revokeApple(env, code),
     async verifyToken(jwt) {
       if (emulated) {
         const p = decodeJwt(jwt);

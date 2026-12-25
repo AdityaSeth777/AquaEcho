@@ -47,7 +47,7 @@ function methods(request: Request) {
   return {
     createProfile: (p: CreateProfile) => request<Profile>('PUT', '/me', p),
     updateProfile: (p: UpdateProfile) => request<Profile>('PATCH', '/me', p),
-    deleteAccount: () => request<{ done: boolean }>('DELETE', '/me'),
+    deleteAccount: (appleCode?: string) => request<{ done: boolean; appleRevoked?: boolean }>('DELETE', '/me', appleCode ? { appleCode } : undefined),
     exportPage: (after?: string) => request<ExportPage>('GET', `/me/export${after ? `?after=${id(after)}` : ''}`),
     saveSession: (sid: string, s: SessionInput) => request<{ session: Session; earned: string[] }>('PUT', `/sessions/${id(sid)}`, s),
     deleteSession: (sid: string) => request<void>('DELETE', `/sessions/${id(sid)}`),

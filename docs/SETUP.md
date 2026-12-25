@@ -55,6 +55,8 @@ wrangler secret put FIREBASE_PRIVATE_KEY
 wrangler deploy --env=""
 ```
 
+**Sign in with Apple on iPhone.** Apple requires an app to end its link when an account is deleted. Create a Sign in with Apple key in the Apple Developer site, then add three more secrets the same way: `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY`. Without them, accounts are still deleted, and people are told how to end the link themselves.
+
 ### 3. Backups
 
 The free Firestore plan has no managed backups. This saves an encrypted copy of the database:
@@ -109,6 +111,12 @@ EXPO_PUBLIC_API_URL=https://your-api ./gradlew installDebug
 ```
 
 Release builds of the phone and Wear OS apps must be signed with the same key, or they cannot find each other.
+
+## Collect motion recordings
+
+Detection has to be tuned on real swims. In the watch app or on the phone's swim screen, turn on the setting that keeps a motion recording, swim, then finish. A watch sends its recording to the paired phone, where it appears in Settings to share or delete. Nothing is uploaded.
+
+Only add a recording to `fixtures/` with the swimmer's written consent, because the repository is public.
 
 ## Logo and icons
 
