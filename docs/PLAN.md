@@ -73,7 +73,7 @@ A watch can also call the API directly over Wi-Fi or mobile data. This is requir
 ```
 apps/
   web/          Next.js: marketing site and signed-in dashboard
-  mobile/       Expo: iOS and Android
+  mobile/       Expo: iOS and Android, with the watchOS app in targets/
   api/          Hono on Cloudflare Workers
 packages/
   schema/       Zod schemas and shared types; the API contract
@@ -81,8 +81,9 @@ packages/
   api-client/   Typed client for web and mobile
   tokens/       Colours, type and spacing for web, mobile, Swift, Kotlin
 native/
-  apple/        AquaMotion Swift package, and the watchOS app
-  android/      AquaMotion Kotlin library, and the Wear OS app
+  apple/        AquaMotion Swift package
+  android/      AquaMotion Kotlin library, and code shared by the phone and watch
+  wear/         Wear OS app
 fixtures/       Recorded swims used to test both motion libraries
 firebase/       Security rules, indexes, emulator config
 docs/
@@ -125,9 +126,9 @@ Patterns differ by rhythm, not strength, so they can be told apart in water. Sen
 ### Platform notes
 
 - **Apple Watch:** runs as a pool-swim workout session. Apple staff say [background vibration is only allowed during an active workout](https://developer.apple.com/forums/thread/52630). Reports also suggest vibration can stop when Bluetooth headphones are connected, so we will test that.
-- **Wear OS:** uses Health Services with a [foreground service](https://developer.android.com/health-and-fitness/health-services/active-data) and the [pool swim type and pool length](https://developer.android.com/reference/kotlin/androidx/health/services/client/data/ExerciseConfig.Builder). Whether it reports laps and strokes on our test watches is still to be checked.
+- **Wear OS:** reads the motion sensors directly inside a foreground service. It does not use Health Services, which would ask for body-sensor permissions for data we do not need. Vibration with the screen off is still to be checked on a real watch.
 - **Phone in pouch:** touchscreens are unreliable when wet, so it starts with a spoken countdown. iOS may block vibration when the screen is locked, so the test covers both an unlocked screen and wired waterproof earphones.
-- **Watch build:** the [Expo plugin for Apple targets](https://github.com/EvanBacon/expo-apple-targets) lists watch apps, but its author has not tested every type. If it fails, we keep the watch app in a normal Xcode project.
+- **Watch build:** the Apple Watch app is in `apps/mobile/targets/AquaEchoWatch` and the [Expo plugin for Apple targets](https://github.com/EvanBacon/expo-apple-targets) adds it to the iPhone app. The project generates, but has not been built in Xcode yet.
 
 ### Safety
 

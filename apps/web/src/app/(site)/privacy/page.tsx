@@ -13,7 +13,9 @@ export default function Privacy() {
       <h2>What we store</h2>
       <p>Your email address, display name, age group, pool settings and goals. For each swim: when it started, how long it took, and the time, strokes and veering for each length. If you pair a watch, we store its type and when it was paired.</p>
       <h2>What stays on your device</h2>
-      <p>Raw motion recordings. They are processed on your watch or phone and are not uploaded.</p>
+      <p>Raw motion recordings. They are processed on your watch or phone and are not uploaded. Swim reminders are also kept only on your phone.</p>
+      <h2>Apple Health and Health Connect</h2>
+      <p>If you allow it, AquaEcho saves your swims to Apple Health or Health Connect. An Apple Watch needs this to vibrate during a swim. We never read your health data.</p>
       <h2>Who can see your swims</h2>
       <p>You, and any coach you give a code to. Coaches see your swims, totals and goals. You can remove a coach at any time and their access ends immediately.</p>
       <h2>Children</h2>

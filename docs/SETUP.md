@@ -77,7 +77,38 @@ pnpm --filter @aquaecho/api backup restore FILE   # only into an empty project
 
 Copy `.env.example` to `.env.local` in `apps/web` and `apps/mobile` and fill it in. These values are public by design.
 
+| Optional setting in `apps/mobile/.env.local` | Turns on |
+|---|---|
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | "Continue with Google" on phones. For Android, also add the app's SHA-1 in Firebase |
+| `EXPO_PUBLIC_SITE_URL` | The privacy page that Android's Health Connect opens |
+| `APPLE_TEAM_ID` | Signing for the iPhone and Apple Watch apps |
+
 **Never commit the service account key or paste it into a chat.** It gives full access to every user's data. Enter it only through `wrangler secret put`.
+
+## Build the phone and watch apps
+
+The app id is `com.aquaecho.app`. It cannot change after the first store release, so settle it before then. It is in `apps/mobile/app.json` and `native/wear/build.gradle.kts`, and must be the same in both.
+
+**iPhone and Apple Watch** (needs Xcode and CocoaPods):
+
+```sh
+cd apps/mobile
+npx expo prebuild --clean
+npx expo run:ios --device
+```
+
+The watch app is built with the iPhone app. Its code is in `targets/AquaEchoWatch`. Edit it there, never in the generated `ios` folder. To run it alone, open `ios/AquaEcho.xcworkspace` and choose the `AquaEchoWatch` scheme. Run prebuild again after changing `.env.local`, `app.json` or `targets`.
+
+**Android** (needs Android Studio): `npx expo prebuild --clean`, then `npx expo run:android --device`.
+
+**Wear OS:** run the Android prebuild first, because it creates the debug key both apps must share. Then:
+
+```sh
+cd native/wear
+EXPO_PUBLIC_API_URL=https://your-api ./gradlew installDebug
+```
+
+Release builds of the phone and Wear OS apps must be signed with the same key, or they cannot find each other.
 
 ## Logo and icons
 

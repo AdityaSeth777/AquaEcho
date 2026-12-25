@@ -56,3 +56,36 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: ./gradlew test
         working-directory: native/android
+
+  # These build the real apps, without signing. They need no secrets.
+  ios-and-watch:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: npx expo prebuild --platform ios
+        working-directory: apps/mobile
+      - run: >
+          xcodebuild build -workspace AquaEcho.xcworkspace -scheme AquaEcho -configuration Debug
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+        working-directory: apps/mobile/ios
+
+  android-and-wear:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: pnpm install --frozen-lockfile
+      - run: npx expo prebuild --platform android
+        working-directory: apps/mobile
+      - run: ./gradlew assembleDebug -PreactNativeArchitectures=x86_64
+        working-directory: apps/mobile/android
+      - run: ./gradlew assembleDebug
+        working-directory: native/wear
