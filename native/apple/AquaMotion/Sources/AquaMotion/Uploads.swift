@@ -73,9 +73,29 @@ public struct SwimQueue: Sendable {
             .filter { $0.pathExtension == ext }.sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
-    public func add(_ swim: SwimPayload, uid: String?, id: UUID = UUID()) throws {
+    private func write(_ swim: SwimPayload, _ uid: String?, _ id: UUID, _ ext: String) throws {
         try FileManager.default.createDirectory(at: folder(uid), withIntermediateDirectories: true)
-        try JSONEncoder().encode(swim).write(to: folder(uid).appendingPathComponent(id.uuidString.lowercased() + ".json"), options: .atomic)
+        try JSONEncoder().encode(swim).write(to: folder(uid).appendingPathComponent("\(id.uuidString.lowercased()).\(ext)"), options: .atomic)
+    }
+    /// Replaces the draft with the same id, if there is one.
+    public func add(_ swim: SwimPayload, uid: String?, id: UUID = UUID()) throws {
+        try write(swim, uid, id, "json")
+        try? FileManager.default.removeItem(at: folder(uid).appendingPathComponent(id.uuidString.lowercased() + ".draft"))
+    }
+    /// A swim still going on. It is not sent unless `recoverDrafts` finds it after a crash.
+    public func saveDraft(_ swim: SwimPayload, uid: String?, id: UUID) throws { try write(swim, uid, id, "draft") }
+
+    /// Call at launch, before any swim starts. Returns how many cut-off swims were saved.
+    public func recoverDrafts() throws -> Int {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+        var count = 0
+        for f in folders.flatMap({ files($0.lastPathComponent, "draft") }) {
+            let final = f.deletingPathExtension().appendingPathExtension("json")
+            // Both exist only if the app stopped just after saving the finished swim, which is the better copy.
+            if FileManager.default.fileExists(atPath: final.path) { try FileManager.default.removeItem(at: f) }
+            else { try FileManager.default.moveItem(at: f, to: final); count += 1 }
+        }
+        return count
     }
     public func waiting(uid: String?) -> Int { files(uid, "json").count }
     public func refused(uid: String?) -> Int { files(uid, "refused").count }

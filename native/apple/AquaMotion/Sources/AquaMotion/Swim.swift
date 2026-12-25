@@ -47,7 +47,16 @@ public struct SwimRun {
 
     /// nil when no whole length was swum, so there is nothing to save.
     public mutating func finish(startedAt: Date, timeZone: TimeZone = .current, pool: PoolSize, source: String, appVersion: String) -> SwimPayload? {
-        let lengths = detector.finish()
+        let all = detector.finish()
+        return payload(all, startedAt, timeZone, pool, source, appVersion)
+    }
+
+    /// The whole lengths counted up to now, kept in case the watch stops before the swimmer finishes.
+    public func soFar(startedAt: Date, timeZone: TimeZone = .current, pool: PoolSize, source: String, appVersion: String) -> SwimPayload? {
+        payload(detector.lengths, startedAt, timeZone, pool, source, appVersion)
+    }
+
+    private func payload(_ lengths: [SwimLength], _ startedAt: Date, _ timeZone: TimeZone, _ pool: PoolSize, _ source: String, _ appVersion: String) -> SwimPayload? {
         guard !lengths.isEmpty, let firstT else { return nil }
         return SwimPayload(startedAt: startedAt, timeZone: timeZone, durationS: lastT - firstT, pool: pool, stroke: "freestyle",
                            source: source, appVersion: appVersion, lengths: lengths)

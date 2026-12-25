@@ -6,6 +6,7 @@ import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.time.Instant
 import java.time.ZoneId
+import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -67,6 +68,7 @@ class SwimTest {
             run.add(t, cos(((t - 20) / 0.8).coerceIn(0.0, 1.0) * PI), 0.0, 0.3, 1.0)
         }
         assertEquals(listOf(Cue.LENGTH), cues)
+        assertEquals(1, run.soFar(Instant.now(), utc, metres, "android", "1")?.getJSONArray("lengths")?.length())
         val lengths = assertNotNull(run.finish(Instant.now(), utc, metres, "android", "1")).getJSONArray("lengths")
         assertEquals(2, lengths.length())
         assertTrue(abs(lengths.getJSONObject(0).getDouble("durationS") - 20.4) < 1.5)
@@ -113,6 +115,52 @@ class SwimTest {
             server.stop(0)
             q.add(swim, "asha"); q.flush("asha", "t", api)
             assertEquals(1, q.waiting("asha"))
+        } finally { server.stop(0); dir.deleteRecursively() }
+    }
+
+    @Test fun aSwimCutOffByACrashIsKeptOnce() {
+        val dir = Files.createTempDirectory("queue").toFile()
+        try {
+            val q = SwimQueue(dir)
+            val swim = payload().first
+            val (finished, cutOff) = UUID.randomUUID() to UUID.randomUUID()
+            assertEquals(0, q.recoverDrafts())
+            q.saveDraft(swim, "asha", finished)
+            q.add(swim, "asha", finished)
+            q.saveDraft(swim, null, cutOff)
+            assertEquals(0, q.waiting(null))
+            assertEquals(1, q.recoverDrafts())
+            assertEquals(1 to 1, q.waiting(null) to q.waiting("asha"))
+            assertEquals(0, q.recoverDrafts())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun accountFollowsPairing() {
+        val dir = Files.createTempDirectory("queue").toFile()
+        var status = 200
+        var puts = 0
+        val asha = SwimmerSettings("asha", "Asha", metres, CueSettings())
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { x ->
+            if (x.requestMethod == "PUT") puts++
+            x.requestBody.readAllBytes()
+            val body = asha.toJson().toByteArray()
+            x.sendResponseHeaders(status, body.size.toLong()); x.responseBody.use { it.write(body) }
+        }
+        server.start()
+        try {
+            val q = SwimQueue(dir)
+            val store = object : WatchStore { override var token: String? = null; override var settings: String? = null }
+            val account = WatchAccount(WatchApi("http://127.0.0.1:${server.address.port}"), q, store)
+            assertEquals(WatchAccount.State.Unpaired, account.sync())
+            q.add(payload().first, null)
+            account.connect("t1")
+            status = 503; assertEquals(WatchAccount.State.Waiting, account.sync())
+            status = 200; assertEquals(WatchAccount.State.Paired(asha), account.sync())
+            assertEquals(1 to 0, puts to q.waiting(null))
+            status = 503; assertEquals(WatchAccount.State.Paired(asha), account.sync())
+            status = 401; assertFailsWith<ApiException.Unpaired> { account.sync() }
+            assertEquals(WatchAccount.State.Unpaired, account.state)
         } finally { server.stop(0); dir.deleteRecursively() }
     }
 

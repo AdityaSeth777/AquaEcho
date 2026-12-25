@@ -71,11 +71,25 @@ class SwimQueue(private val root: File) {
     private fun folder(uid: String?) = File(root, uid ?: "unpaired")
     private fun files(uid: String?, ext: String) = folder(uid).listFiles { f -> f.extension == ext }.orEmpty().sortedBy { it.name }
 
-    fun add(swim: JSONObject, uid: String?, id: UUID = UUID.randomUUID()) {
+    private fun write(swim: JSONObject, uid: String?, id: UUID, ext: String) {
         val dir = folder(uid).apply { mkdirs() }
         // Written whole, then renamed, so a crash cannot leave half a swim.
         val part = File(dir, "$id.part").apply { writeText(swim.toString()) }
-        Files.move(part.toPath(), File(dir, "$id.json").toPath(), StandardCopyOption.ATOMIC_MOVE)
+        Files.move(part.toPath(), File(dir, "$id.$ext").toPath(), StandardCopyOption.ATOMIC_MOVE)
+    }
+    /** Replaces the draft with the same id, if there is one. */
+    fun add(swim: JSONObject, uid: String?, id: UUID = UUID.randomUUID()) {
+        write(swim, uid, id, "json")
+        File(folder(uid), "$id.draft").delete()
+    }
+    /** A swim still going on. It is not sent unless [recoverDrafts] finds it after a crash. */
+    fun saveDraft(swim: JSONObject, uid: String?, id: UUID) = write(swim, uid, id, "draft")
+
+    /** Call at launch, before any swim starts. Returns how many cut-off swims were saved. */
+    fun recoverDrafts(): Int = root.listFiles().orEmpty().flatMap { files(it.name, "draft") }.count { f ->
+        val final = File(f.parentFile, "${f.nameWithoutExtension}.json")
+        // Both exist only if the app stopped just after saving the finished swim, which is the better copy.
+        if (final.exists()) { f.delete(); false } else { Files.move(f.toPath(), final.toPath()); true }
     }
     fun waiting(uid: String?) = files(uid, "json").size
     fun refused(uid: String?) = files(uid, "refused").size

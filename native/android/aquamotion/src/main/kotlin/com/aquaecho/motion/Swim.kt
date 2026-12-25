@@ -50,8 +50,14 @@ class SwimRun(private val settings: CueSettings) {
     }
 
     /** null when no whole length was swum, so there is nothing to save. */
-    fun finish(startedAt: Instant, zone: ZoneId, pool: PoolSize, source: String, appVersion: String): JSONObject? {
-        val lengths = detector.finish()
+    fun finish(startedAt: Instant, zone: ZoneId, pool: PoolSize, source: String, appVersion: String): JSONObject? =
+        payload(detector.finish(), startedAt, zone, pool, source, appVersion)
+
+    /** The whole lengths counted up to now, kept in case the watch stops before the swimmer finishes. */
+    fun soFar(startedAt: Instant, zone: ZoneId, pool: PoolSize, source: String, appVersion: String): JSONObject? =
+        payload(detector.lengths, startedAt, zone, pool, source, appVersion)
+
+    private fun payload(lengths: List<SwimLength>, startedAt: Instant, zone: ZoneId, pool: PoolSize, source: String, appVersion: String): JSONObject? {
         val first = firstT
         if (lengths.isEmpty() || first == null) return null
         return swimPayload(startedAt, zone, lastT - first, pool, "freestyle", source, appVersion, lengths)

@@ -52,6 +52,7 @@ struct SwimTests {
             cues += run.add(t: t, x: cos(flip), y: 0, accel: 0.3, rotation: 1)
         }
         #expect(cues == [.length])
+        #expect(run.soFar(startedAt: Date(), pool: PoolSize(length: 25, units: "metres"), source: "iphone", appVersion: "1")?.lengths.count == 1)
         let saved = run.finish(startedAt: Date(), pool: PoolSize(length: 25, units: "metres"), source: "iphone", appVersion: "1")
         let p = try #require(saved)
         #expect(p.lengths.count == 2)
@@ -87,6 +88,41 @@ struct SwimTests {
         #expect(q.waiting(uid: "asha") == 0); #expect(q.refused(uid: "asha") == 1)
     }
 
+    @Test func aSwimCutOffByACrashIsKeptOnce() throws {
+        let q = SwimQueue(root: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: q.root) }
+        let swim = try payload().0, (finished, cutOff) = (UUID(), UUID())
+        #expect(try q.recoverDrafts() == 0)
+        try q.saveDraft(swim, uid: "asha", id: finished)
+        try q.add(swim, uid: "asha", id: finished)
+        try q.saveDraft(swim, uid: nil, id: cutOff)
+        #expect(q.waiting(uid: nil) == 0)
+        #expect(try q.recoverDrafts() == 1)
+        #expect(q.waiting(uid: nil) == 1); #expect(q.waiting(uid: "asha") == 1)
+        #expect(try q.recoverDrafts() == 0)
+    }
+
+    @Test func accountFollowsPairing() async throws {
+        let q = SwimQueue(root: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: q.root) }
+        let server = FakeServer(), store = MemoryStore()
+        let account = WatchAccount(api: WatchAPI(base: URL(string: "https://x.test")!) { await server.answer($0) }, queue: q, store: store)
+        #expect(try await account.sync() == .unpaired)
+        try q.add(try payload().0, uid: nil)
+        try await account.connect(token: "t1")
+        await server.set(503)
+        #expect(try await account.sync() == .waiting)
+        await server.set(200)
+        let asha = SwimmerSettings(uid: "asha", displayName: "Asha", pool: PoolSize(length: 25, units: "metres"), cues: CueSettings())
+        #expect(try await account.sync() == .paired(asha))
+        #expect(await server.puts == 1); #expect(q.waiting(uid: nil) == 0)
+        await server.set(503)
+        #expect(try await account.sync() == .paired(asha))
+        await server.set(401)
+        do { _ = try await account.sync(); Issue.record("should report unpaired") } catch { #expect(error as? APIError == .unpaired) }
+        #expect(await account.state == .unpaired)
+    }
+
     /// Runs only when a local API is up: AQUAECHO_API=http://127.0.0.1:8787
     @Test(.enabled(if: ProcessInfo.processInfo.environment["AQUAECHO_API"] != nil)) func pairingAgainstTheRealAPI() async throws {
         let base = URL(string: ProcessInfo.processInfo.environment["AQUAECHO_API"]!)!
@@ -97,4 +133,21 @@ struct SwimTests {
         #expect(token == nil)
         do { _ = try await api.settings(token: "aqd_wrong"); Issue.record("should be refused") } catch { #expect(error as? APIError == .unpaired) }
     }
+}
+
+private actor FakeServer {
+    private var status = 200
+    private(set) var puts = 0
+    func set(_ s: Int) { status = s }
+    func answer(_ r: URLRequest) -> (Data, Int) {
+        if r.httpMethod == "PUT" { puts += 1 }
+        return (Data(#"{"uid":"asha","displayName":"Asha","pool":{"length":25,"units":"metres"},"cues":{"vibration":true,"audio":true,"lengthTap":false,"veerThresholdDeg":15},"role":"swimmer"}"#.utf8), status)
+    }
+}
+private final class MemoryStore: WatchStore, @unchecked Sendable {
+    private var t: String?, s: Data?
+    func token() -> String? { t }
+    func setToken(_ token: String?) { t = token }
+    func settings() -> Data? { s }
+    func setSettings(_ settings: Data?) { s = settings }
 }
