@@ -2,12 +2,15 @@
   "name": "aquaecho",
   "private": true,
   "packageManager": "pnpm@10.33.2",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test --concurrency=3",
-    "test:rules": "pnpm --filter @aquaecho/firebase test:rules"
+    "test:rules": "pnpm --filter @aquaecho/firebase test:rules",
+    "e2e": "pnpm --filter @aquaecho/firebase e2e"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

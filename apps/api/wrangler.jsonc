@@ -12,5 +12,18 @@
     "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:8081",
     "MINORS_ENABLED": "false",
     "AI_MODEL": ""
+  },
+  // `pnpm dev` uses this: emulators only, and no AI binding, which would need a Cloudflare login.
+  "env": {
+    "local": {
+      "vars": {
+        "FIREBASE_PROJECT_ID": "demo-aquaecho",
+        "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:8081",
+        "MINORS_ENABLED": "false",
+        "AI_MODEL": "",
+        "FIRESTORE_EMULATOR_HOST": "127.0.0.1:8080",
+        "FIREBASE_AUTH_EMULATOR_HOST": "127.0.0.1:9099"
+      }
+    }
   }
 }

@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "emulators": "firebase emulators:start --project demo-aquaecho",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-aquaecho 'vitest run & a=$!; pnpm --filter @aquaecho/api test:emulator & b=$!; wait $a; ra=$?; wait $b; rb=$?; exit $((ra + rb))'"
+    "test:rules": "firebase emulators:exec --only firestore --project demo-aquaecho 'vitest run & a=$!; pnpm --filter @aquaecho/api test:emulator & b=$!; wait $a; ra=$?; wait $b; rb=$?; exit $((ra + rb))'",
+    "e2e": "firebase emulators:exec --only auth,firestore --project demo-aquaecho 'pnpm --filter @aquaecho/web e2e'"
   },
-  "devDependencies": { "@firebase/rules-unit-testing": "^6.0.0", "firebase": "^13.5.1" }
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.1"
+  }
 }

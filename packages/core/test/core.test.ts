@@ -38,6 +38,8 @@ describe('isoWeek', () => {
 });
 
 describe('stats', () => {
+  it('stores start times in UTC', () =>
+    expect(swim([len()], { startedAt: '2026-12-25T07:30:00+05:30' }).startedAt).toBe('2026-12-25T02:00:00.000Z'));
   it('returns to zero when every swim is deleted', () => {
     const swims = [swim([len(), len()], { pool: { length: 25, units: 'yards' } }), swim([len({ durationS: 31.37 })])];
     let s = emptyStats('all');

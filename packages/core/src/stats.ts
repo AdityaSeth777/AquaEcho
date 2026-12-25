@@ -33,6 +33,8 @@ export const EARLY_HOUR = 8;
 export const toSession = (id: string, input: SessionInput, createdAt: string): Session => ({
   ...input,
   id,
+  // Stored in UTC so swims sort correctly across time zones; localDate keeps the swimmer's own day.
+  startedAt: new Date(input.startedAt).toISOString(),
   distanceM: distanceMetres(input.pool, input.lengths.length),
   createdAt,
 });
